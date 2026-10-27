@@ -149,6 +149,7 @@ export function useTransfers() {
                   targetDeviceId: peer.deviceId,
                   transferId,
                   file,
+                  timeoutMs: 12000,
                   onProgress: (loaded) => {
                     const now = Date.now();
                     const tracker = speedTrackerRef.current.get(transferId);

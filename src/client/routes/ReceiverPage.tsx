@@ -136,6 +136,7 @@ export const ReceiverPage: React.FC = () => {
   const [currentUploadName, setCurrentUploadName] = useState<string>('');
   const [sendSuccessMessage, setSendSuccessMessage] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [transferTransport, setTransferTransport] = useState<'p2p' | 'http'>('p2p');
 
   // Feature #16: No Sleeping Mid-Transfer
   const isTransferring = isUploading || receivingTransfer !== null || readyDownloads.some(d => !d.downloadStarted);
@@ -839,7 +840,8 @@ export const ReceiverPage: React.FC = () => {
               };
 
               let p2pSuccess = false;
-              // If target Mac device ID is known, WebRTC is supported, and file is <= 100MB, use ultra-fast direct P2P
+              setTransferTransport('p2p');
+              // If target Mac device ID is known, WebRTC is supported, and file is <= MAX_WEBRTC_FILE_SIZE, use ultra-fast direct P2P
               if (
                 payload.acceptedByDeviceId &&
                 webrtcManager.isSupported() &&
@@ -851,6 +853,7 @@ export const ReceiverPage: React.FC = () => {
                       targetDeviceId: payload.acceptedByDeviceId!,
                       transferId: offer.transferId,
                       file,
+                      timeoutMs: 12000,
                       onProgress: (loaded) => {
                         updateProgressAndSpeed(loaded, file.size);
                         if (loaded >= file.size) {
@@ -859,14 +862,23 @@ export const ReceiverPage: React.FC = () => {
                       },
                       onFallback: (reason) => {
                         console.log(`[WebRTC] Fallback to HTTP upload: ${reason}`);
+                        setTransferTransport('http');
                         resP2P(false);
                       },
                     })
                     .then((started) => {
-                      if (!started) resP2P(false);
+                      if (!started) {
+                        setTransferTransport('http');
+                        resP2P(false);
+                      }
                     })
-                    .catch(() => resP2P(false));
+                    .catch(() => {
+                      setTransferTransport('http');
+                      resP2P(false);
+                    });
                 });
+              } else {
+                setTransferTransport('http');
               }
 
               if (p2pSuccess) {
@@ -1712,9 +1724,22 @@ export const ReceiverPage: React.FC = () => {
                         style={{ width: `${uploadProgress}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-slate-500 text-center">
-                      Streaming directly to {senderDeviceName} over Wi-Fi...
-                    </p>
+                    <div className="flex items-center justify-between pt-0.5">
+                      {transferTransport === 'p2p' ? (
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          ⚡ Direct Local Wi-Fi (P2P)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                          ☁️ Cloud Relay (Fallback)
+                        </span>
+                      )}
+                      <p className="text-[11px] text-slate-500 truncate max-w-[170px]">
+                        {transferTransport === 'p2p' ? `Direct to ${senderDeviceName}` : 'Routing via server'}
+                      </p>
+                    </div>
                   </div>
                 )}
 

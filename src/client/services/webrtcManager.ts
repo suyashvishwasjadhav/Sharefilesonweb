@@ -11,8 +11,8 @@ export const CHUNK_SIZE = 128 * 1024; // 128 KB chunk for modern SCTP throughput
 export const BLOCK_SIZE = 2 * 1024 * 1024; // 2 MB disk read block (optimal for V8 young gen)
 export const BUFFER_THRESHOLD = 8 * 1024 * 1024; // 8 MB buffer threshold for peak throughput
 export const BUFFER_LOW_THRESHOLD = 2 * 1024 * 1024; // 2 MB threshold to resume streaming early
-export const WEBRTC_FALLBACK_TIMEOUT_MS = 3000; // 3 seconds fallback gate
-export const MAX_WEBRTC_FILE_SIZE = 500 * 1024 * 1024; // 500 MB safe threshold for P2P direct transfer
+export const WEBRTC_FALLBACK_TIMEOUT_MS = 3000; // 3 seconds fallback gate (default)
+export const MAX_WEBRTC_FILE_SIZE = 2 * 1024 * 1024 * 1024; // 2 GB threshold for P2P direct transfer
 
 export interface WebRTCFileHeader {
   type: 'header';
@@ -39,26 +39,27 @@ export class WebRTCManager {
   }
 
   /**
-   * Initialize a P2P sender channel with a 3-second fallback timeout
+   * Initialize a P2P sender channel with adaptive fallback timeout
    */
   public async sendFileP2P(params: {
     targetDeviceId: string;
     transferId: string;
     file: File;
+    timeoutMs?: number;
     onProgress?: (bytesTransferred: number, totalBytes: number) => void;
     onFallback: (reason: string) => void;
   }): Promise<boolean> {
-    const { targetDeviceId, transferId, file, onProgress, onFallback } = params;
+    const { targetDeviceId, transferId, file, timeoutMs, onProgress, onFallback } = params;
 
     if (!this.isSupported()) {
       onFallback('WebRTC is not supported in this browser environment');
       return false;
     }
 
-    // Direct HTTP LAN streaming is vastly superior and safe from tab RAM exhaustion for files > 100 MB
+    // Direct HTTP LAN streaming is used if file exceeds threshold
     if (file.size > MAX_WEBRTC_FILE_SIZE) {
-      console.log(`[WebRTC] File size (${file.size} bytes) exceeds WebRTC in-memory threshold (100MB), using high-speed streaming engine`);
-      onFallback('Large file: using high-speed direct HTTP LAN stream');
+      console.log(`[WebRTC] File size (${file.size} bytes) exceeds WebRTC threshold (2GB), using streaming engine`);
+      onFallback('Large file: using direct HTTP LAN stream');
       return false;
     }
 
@@ -66,15 +67,19 @@ export class WebRTCManager {
     let hasConnected = false;
     let fallbackTriggered = false;
 
-    // Set 3-second fallback gate
+    // Adaptive fallback timeout (12s for cloud deployments to allow STUN gathering, 3s for local unit tests)
+    const isCloudEnv = typeof window !== 'undefined' && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1');
+    const fallbackTimeout = timeoutMs ?? (isCloudEnv ? 12000 : WEBRTC_FALLBACK_TIMEOUT_MS);
+
+    // Set fallback gate
     const fallbackTimer = setTimeout(() => {
       if (!hasConnected && !fallbackTriggered) {
         fallbackTriggered = true;
-        console.warn(`[WebRTC] Connection to ${targetDeviceId} timed out after 3s, falling back to HTTP`);
+        console.warn(`[WebRTC] Connection to ${targetDeviceId} timed out after ${fallbackTimeout}ms, falling back to HTTP`);
         this.cleanup(targetDeviceId);
         onFallback('P2P connection timed out (AP isolation or UDP blocked)');
       }
-    }, WEBRTC_FALLBACK_TIMEOUT_MS);
+    }, fallbackTimeout);
 
     try {
       const pc = new RTCPeerConnection({
