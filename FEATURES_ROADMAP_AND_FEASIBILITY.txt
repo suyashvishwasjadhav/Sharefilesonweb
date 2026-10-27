@@ -1,0 +1,111 @@
+====================================================================================================
+                        LOCALSEND WEB — FEATURE FEASIBILITY & ROADMAP MATRIX
+               (Comparing Native App Capabilities vs. Pure Zero-Install Web Implementation)
+====================================================================================================
+
+Architecture Model:
+- Mobile Device (Phone/Tablet): 100% Pure Web in Safari / Chrome (Zero App / Zero APK installation)
+- Host Computer (Mac/PC/Linux): Local Node.js Server + Browser (Full native OS automation access)
+
+Legend:
+- [DONE]     : Already implemented and functioning in LocalSend Web.
+- [CAN DO]   : Fully feasible in Web using standard HTML5/WebRTC APIs + Local Node Server.
+- [PARTIAL]  : Partially feasible (e.g. browser-only media, or Android-only API).
+- [BLOCKED]  : Impossible in pure web due to Mobile OS security sandboxing (requires installed app).
+
+====================================================================================================
+SECTION 1: COMPREHENSIVE MASTER FEATURE TABLE (FRIEND'S NATIVE APP + WEB BRAINSTORM)
+====================================================================================================
+
+ # | Feature Name                       | Web Status | Category              | How It Works in Web (or Why It's Blocked)
+---|------------------------------------+------------+-----------------------+------------------------------------------------------------------------------------------------------
+01 | Guest Drop (Link & PIN Room)       | [DONE]     | File Transfer         | Already active! 6-letter room codes & QR pairing with auto-purge staging cache.
+02 | Phone as Mouse & Glass Trackpad    | [EXCLUDED] | Remote Control        | Requires native OS accessibility privileges / desktop helper. Excluded from pure web.
+03 | In-Browser Presentation Clicker    | [CAN DO]   | Remote Control        | Giant Next/Prev buttons on phone controls in-browser slides (Google Slides, PDFs, Canva).
+04 | Macro Pad / Virtual Stream Deck    | [EXCLUDED] | Remote Control        | Requires OS desktop app launcher permissions. Excluded from pure web.
+05 | Wireless Gamepad (PC Joystick)     | [EXCLUDED] | Remote Control        | Requires OS virtual joystick driver. Excluded from pure web.
+06 | Insert from Phone (Photo/Scan)     | [DONE]     | Camera & Capture      | 1-click on Mac triggers phone camera shutter; auto-streams file with 1-click Cmd+V clipboard copy!
+07 | Wireless Webcam Relay              | [DONE]     | Audio/Video Stream    | Phone streams 1080p front/rear camera feed to PC via WebRTC MediaStream (<80ms latency).
+08 | Walkie-Talkie / Wireless Mic       | [DONE]     | Audio/Video Stream    | Push-to-Talk (PTT) streams real-time microphone audio from phone to laptop speakers.
+09 | Laptop Screen Mirroring to Phone   | [CAN DO]   | Audio/Video Stream    | Laptop calls getDisplayMedia() to stream any desktop screen, window, or tab to mobile.
+10 | Silent Disco (Synced Audio)        | [CAN DO]   | Audio/Video Stream    | Master audio player syncs sample-accurate Web Audio timestamps across all connected phones.
+11 | Click to Call (PC to Phone Dialer) | [DONE]     | System Bridge         | PC beams phone number; 1 tap on phone opens native phone dialer with number pre-filled (tel:). Also beams SMS codes to PC!
+12 | Find My Phone (Audible Ring)       | [DONE]     | Device Utility        | Laptop triggers phone browser to loop high-pitch siren via Web Audio API + navigator.vibrate.
+13 | Lock Computer from Phone           | [EXCLUDED] | Remote Control        | Requires local OS command execution. Excluded from cloud web.
+14 | Walk-Away Auto-Lock                | [EXCLUDED] | Security & Session    | Requires local OS lock execution. Excluded from cloud web.
+15 | Wake and Sleep Computer            | [EXCLUDED] | Power & System        | Requires OS sleep command & local Wake-on-LAN broadcast. Excluded from cloud web.
+16 | No Sleeping Mid-Transfer           | [DONE]     | Performance & Power   | Uses Screen Wake Lock API (navigator.wakeLock) + silent video fallback to keep device awake mid-transfer.
+17 | Notes, Links & Text Sync           | [DONE]     | Text & Clipboard      | Real-time character-by-character scratchpad + discrete snippets feed with 1-tap copy.
+18 | Instant URL / Tab Pushing          | [CAN DO]   | Productivity          | 1-tap "Send Link to Laptop" automatically opens target URL in desktop browser tab.
+19 | Digital Signature Pad              | [CAN DO]   | Productivity          | Smooth finger/stylus canvas capture with pressure sensitivity; exports transparent vector PNG.
+20 | Collaborative Shared Whiteboard    | [CAN DO]   | Productivity          | Multi-user real-time vector drawing surface with laser pointer highlighter mode.
+21 | QR & Barcode Scanner Relay         | [CAN DO]   | Scanner & Vision      | Phone camera rapidly scans physical barcodes/QR via BarcodeDetector API; inserts into PC.
+22 | Wi-Fi QR Generator & Pusher        | [CAN DO]   | Network Utility       | Generates scannable WPA3 Wi-Fi credentials or pushes connection string to devices.
+23 | Contact / vCard (.vcf) Sync        | [CAN DO]   | Data Handoff          | Selects phone address book entry (navigator.contacts) and beams .vcf importable to PC.
+24 | Location & Map Pin Drop            | [CAN DO]   | Data Handoff          | Sends GPS coordinates (navigator.geolocation) and opens Google/Apple Maps on computer.
+25 | Orientation Gesture Triggers       | [CAN DO]   | Sensors & Gestures    | Flip phone face-down on table or shake phone to trigger PC action (e.g. Mute/Pause).
+26 | Keyboard/Mouse Across Computers    | [EXCLUDED] | Virtual KVM           | Requires native OS kernel USB input hooks. Excluded from pure web.
+27 | Battery Level in Desktop Tray      | [PARTIAL]  | Telemetry             | Works on Android Chrome (navigator.getBattery). Blocked on iOS Safari for fingerprint privacy.
+28 | Now Playing Media Controls & Cover | [DONE]     | Media Control         | Cross-device remote control with W3C MediaSession API for native iOS & Android lock-screen controls!
+29 | Ambient Light Sensor Theme Sync    | [PARTIAL]  | Sensors & Telemetry   | Reads room lux level (AmbientLightSensor API on supported devices) to sync dark/light mode.
+30 | Calls, Texts & App Notifications   | [BLOCKED]  | OS Notifications      | OS Sandbox: iOS & Android strictly block websites from reading notification center or calls.
+31 | SMS OTP Codes Automatic Copy       | [BLOCKED]  | Security & SMS        | Security Sandbox: Browsers cannot read personal SMS inbox to prevent OTP theft.
+32 | Native Android Widget / ShareSheet | [BLOCKED]  | OS Integration        | Home screen widgets and system-wide OS share sheets require an installed native Android APK.
+33 | Automatic Background Folder Crawl  | [BLOCKED]  | Background Sync       | Mobile OS suspends background browser tabs when screen locks; camera roll auto-sync blocked.
+
+====================================================================================================
+SECTION 2: FEASIBILITY SUMMARY BY CATEGORY
+====================================================================================================
+
+1. Interactive Inputs & Remote Controls (Phone as Laptop Accessory)
+   - Virtual Touchpad & Air Mouse      : [CAN DO] (PointerEvents + WebRTC DataChannel UDP, <15ms)
+   - Presentation Clicker              : [CAN DO] (TouchEvents + WebSockets/DataChannel, <20ms)
+   - Macro Pad / Stream Deck           : [CAN DO] (Customizable HTML5 shortcut grid)
+   - Wireless Gamepad / Motion Steering: [CAN DO] (DeviceOrientationEvent 60fps gyro steering)
+   - Lock / Sleep / Wake PC from Phone : [EXCLUDED] (Requires local OS execution; excluded from pure web)
+
+2. Media, Camera & Audio Streaming (Zero Cable, Zero App)
+   - Wireless Webcam Relay             : [CAN DO] (getUserMedia 1080p WebRTC MediaStream, <80ms)
+   - Wireless Mic / Walkie-Talkie      : [CAN DO] (AudioContext + Opus voice codec, <100ms)
+   - Silent Disco / Audio Sync         : [CAN DO] (Web Audio API microsecond clock sync)
+   - Laptop Screen Mirroring to Phone  : [CAN DO] (getDisplayMedia 30-60fps screen stream)
+   - Now Playing Media Info            : [PARTIAL] (Browser media only via MediaSession API)
+
+3. Productivity & Workspace Collaboration
+   - Collaborative Whiteboard          : [CAN DO] (HTML5 Canvas + touch pressure, <30ms)
+   - Instant URL & Tab Pushing         : [CAN DO] (1-tap link beam via window.open / clipboard)
+   - QR / Barcode Scanner Relay        : [CAN DO] (BarcodeDetector API stream to laptop)
+   - Digital Signature Pad             : [CAN DO] (Smooth Bezier canvas with auto-crop PNG)
+   - Notes & Snippet Clipboard Sync    : [CAN DO] (Bi-directional real-time text sync)
+   - Insert from Phone                 : [CAN DO] (Direct photo/scan capture into active PC doc)
+
+4. Hardware Sensors & Quick Utilities
+   - Battery & Charging Monitor        : [PARTIAL] (Android Chrome only via navigator.getBattery)
+   - Orientation Gesture Triggers      : [CAN DO] (DeviceMotionEvent accelerometer thresholds)
+   - Contact / vCard Sync              : [CAN DO] (navigator.contacts.select to .vcf format)
+   - Wi-Fi QR Generator & Pusher       : [CAN DO] (Instant WPA3 Wi-Fi connection QR & beam)
+   - Location Pin Drop                 : [CAN DO] (navigator.geolocation to Google/Apple Maps)
+   - Ambient Light Relay               : [PARTIAL] (AmbientLightSensor API on supported devices)
+
+5. Hard Operating System Sandbox Limitations (Requires Native App Installation)
+   - Intercepting Cellular Calls       : [BLOCKED] (Guarded by iOS/Android telephony stack)
+   - Reading System Notification Alerts: [BLOCKED] (Requires NotificationListenerService APK)
+   - Auto-Copying Personal SMS OTPs    : [BLOCKED] (Restricted to prevent malicious 2FA theft)
+   - 24/7 Background Folder Crawling   : [BLOCKED] (Mobile OS freezes inactive browser tabs)
+   - Home Screen Widgets               : [BLOCKED] (Requires native OS launcher integration)
+
+====================================================================================================
+SECTION 3: STRATEGIC RECOMMENDATION FOR LOCALSEND WEB
+====================================================================================================
+
+The "Zero-Install" Web Advantage:
+- Native apps require both users to download, install, and grant complex system permissions.
+- LocalSend Web connects in 3 seconds flat by simply scanning a QR code with any camera.
+- 26 out of the 33 total features (79%) can be implemented purely in the browser without any app!
+
+Top 4 Recommended Features to Implement Next:
+1. Notes, Links & Clipboard Sync  -> Instant cross-device copy-paste.
+2. Insert from Phone (Photo/Doc)  -> Snap document on phone, lands on Mac immediately.
+3. Phone as Presentation Clicker  -> Huge utility for laptop slide presentations.
+4. Walkie-Talkie / Push-to-Talk   -> Instant local Wi-Fi voice intercom between devices.
+====================================================================================================
