@@ -27,6 +27,31 @@ const tokenVerifyLimiter = createRateLimiter({
   message: 'Too many verification attempts. Please wait a moment.',
 });
 
+function resolvePairingUrl(req: Request, token: string): { joinUrl: string; lanAddress: string } {
+  const forwardedHost = (req.headers['x-forwarded-host'] as string) || req.headers.host;
+  const forwardedProto = (req.headers['x-forwarded-proto'] as string) || (req.secure ? 'https' : 'http');
+
+  // If request is made through a cloud/public domain (e.g. *.onrender.com, *.railway.app, or custom domain):
+  if (forwardedHost && !forwardedHost.startsWith('localhost') && !forwardedHost.startsWith('127.0.0.1')) {
+    const isPrivateIp = /^192\.168\.|^10\.|^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(forwardedHost);
+    if (!isPrivateIp) {
+      return {
+        joinUrl: `${forwardedProto}://${forwardedHost}/join?token=${encodeURIComponent(token)}`,
+        lanAddress: forwardedHost,
+      };
+    }
+  }
+
+  // Local Wi-Fi fallback (Mac running locally)
+  const lanResult = getLanAddresses(undefined, env.LAN_IP_OVERRIDE);
+  const lanIp = lanResult.primaryAddress || '127.0.0.1';
+  const isHttps = Boolean(req.secure || req.app.get('isHttps'));
+  return {
+    joinUrl: buildPairingUrl(lanIp, env.PORT, token, isHttps),
+    lanAddress: lanIp,
+  };
+}
+
 /**
  * POST /api/sessions
  * Create a new pairing session
@@ -39,10 +64,7 @@ sessionRouter.post(
   const deviceName = parseResult.success ? parseResult.data.deviceName : 'MacBook';
 
   const session = sessionService.createSession(deviceName);
-  const lanResult = getLanAddresses(undefined, env.LAN_IP_OVERRIDE);
-  const lanIp = lanResult.primaryAddress || '127.0.0.1';
-  const isHttps = Boolean(req.secure || req.app.get('isHttps'));
-  const joinUrl = buildPairingUrl(lanIp, env.PORT, session.token, isHttps);
+  const { joinUrl, lanAddress } = resolvePairingUrl(req, session.token);
 
   res.status(201).json({
     sessionId: session.sessionId,
@@ -51,7 +73,7 @@ sessionRouter.post(
     mode: session.mode,
     joinUrl,
     expiresAt: session.expiresAt.toISOString(),
-    lanAddress: lanIp,
+    lanAddress,
   });
 });
 
@@ -95,10 +117,7 @@ sessionRouter.post(
     // Refresh and extend TTL on successful resume
     sessionService.extendSession(session.sessionId);
 
-    const lanResult = getLanAddresses(undefined, env.LAN_IP_OVERRIDE);
-    const lanIp = lanResult.primaryAddress || '127.0.0.1';
-    const isHttps = Boolean(req.secure || req.app.get('isHttps'));
-    const joinUrl = buildPairingUrl(lanIp, env.PORT, session.token, isHttps);
+    const { joinUrl, lanAddress } = resolvePairingUrl(req, session.token);
 
     res.json({
       sessionId: session.sessionId,
@@ -107,7 +126,7 @@ sessionRouter.post(
       mode: session.mode,
       joinUrl,
       expiresAt: session.expiresAt.toISOString(),
-      lanAddress: lanIp,
+      lanAddress,
     });
   }
 );
@@ -268,10 +287,7 @@ sessionRouter.post('/sessions/:id/refresh', (req: Request, res: Response<CreateS
     });
   }
 
-  const lanResult = getLanAddresses(undefined, env.LAN_IP_OVERRIDE);
-  const lanIp = lanResult.primaryAddress || '127.0.0.1';
-  const isHttps = Boolean(req.secure || req.app.get('isHttps'));
-  const joinUrl = buildPairingUrl(lanIp, env.PORT, session.token, isHttps);
+  const { joinUrl, lanAddress } = resolvePairingUrl(req, session.token);
 
   res.json({
     sessionId: session.sessionId,
@@ -280,7 +296,7 @@ sessionRouter.post('/sessions/:id/refresh', (req: Request, res: Response<CreateS
     mode: session.mode,
     joinUrl,
     expiresAt: session.expiresAt.toISOString(),
-    lanAddress: lanIp,
+    lanAddress,
   });
 });
 

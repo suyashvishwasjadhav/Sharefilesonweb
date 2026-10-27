@@ -46,6 +46,21 @@ export const QRCodePanel: React.FC<QRCodePanelProps> = ({
     if (networkMode === 'internet' && publicUrl) {
       return joinUrl.replace(/^https?:\/\/[^/]+/, publicUrl);
     }
+    // If running on a cloud deployment (e.g. onrender.com, railway.app, or custom domain),
+    // ensure the phone opens the public website origin rather than an internal container IP!
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname;
+      const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+      const isPrivateIp = /^192\.168\.|^10\.|^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname);
+      if (!isLocalHost && !isPrivateIp) {
+        try {
+          const parsed = new URL(joinUrl, window.location.origin);
+          return `${window.location.origin}${parsed.pathname}${parsed.search}`;
+        } catch {
+          return joinUrl;
+        }
+      }
+    }
     return joinUrl;
   }, [joinUrl, networkMode, publicUrl]);
 
