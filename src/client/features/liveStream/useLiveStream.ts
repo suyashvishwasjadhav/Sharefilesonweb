@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getSocket } from '../../services/socketClient.js';
+import { DEFAULT_ICE_SERVERS } from '../../services/webrtcManager.js';
 import type {
   StreamCallRequest,
   StreamMode,
@@ -161,7 +162,7 @@ export function useLiveStream({
   // Initialize WebRTC Peer Connection
   const createPeerConnection = useCallback((targetDevId: string, currentCallId: string, _mode: StreamMode) => {
     const pc = new RTCPeerConnection({
-      iceServers: [], // Pure local network Wi-Fi / hotspot
+      iceServers: DEFAULT_ICE_SERVERS,
     });
     pcRef.current = pc;
 

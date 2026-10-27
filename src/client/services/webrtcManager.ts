@@ -1,11 +1,18 @@
 import { getSocket } from './socketClient.js';
 
+export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+
 export const CHUNK_SIZE = 128 * 1024; // 128 KB chunk for modern SCTP throughput
 export const BLOCK_SIZE = 2 * 1024 * 1024; // 2 MB disk read block (optimal for V8 young gen)
 export const BUFFER_THRESHOLD = 8 * 1024 * 1024; // 8 MB buffer threshold for peak throughput
 export const BUFFER_LOW_THRESHOLD = 2 * 1024 * 1024; // 2 MB threshold to resume streaming early
 export const WEBRTC_FALLBACK_TIMEOUT_MS = 3000; // 3 seconds fallback gate
-export const MAX_WEBRTC_FILE_SIZE = 100 * 1024 * 1024; // 100 MB safe threshold for in-memory browser tab RAM
+export const MAX_WEBRTC_FILE_SIZE = 500 * 1024 * 1024; // 500 MB safe threshold for P2P direct transfer
 
 export interface WebRTCFileHeader {
   type: 'header';
@@ -71,7 +78,7 @@ export class WebRTCManager {
 
     try {
       const pc = new RTCPeerConnection({
-        iceServers: [], // Pure local network Wi-Fi
+        iceServers: DEFAULT_ICE_SERVERS,
       });
       this.activeConnections.set(targetDeviceId, pc);
 
@@ -289,7 +296,7 @@ export class WebRTCManager {
     if (!this.isSupported()) return;
 
     const socket = getSocket();
-    const pc = new RTCPeerConnection({ iceServers: [] });
+    const pc = new RTCPeerConnection({ iceServers: DEFAULT_ICE_SERVERS });
     this.activeConnections.set(senderDeviceId, pc);
 
     pc.onicecandidate = (event) => {
