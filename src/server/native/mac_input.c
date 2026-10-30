@@ -1,4 +1,5 @@
 #include <ApplicationServices/ApplicationServices.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,9 +24,23 @@ static void handleMove(float dx, float dy) {
     CGPoint point = CGEventGetLocation(ourEvent);
     CFRelease(ourEvent);
 
-    point.x += dx;
-    point.y += dy;
-    CGWarpMouseCursorPosition(point);
+    float dist = sqrtf(dx * dx + dy * dy);
+    if (dist > 16.0f) {
+        int steps = (int)(dist / 8.0f);
+        if (steps > 4) steps = 4;
+        float stepX = dx / (float)steps;
+        float stepY = dy / (float)steps;
+        for (int i = 0; i < steps; i++) {
+            point.x += stepX;
+            point.y += stepY;
+            CGWarpMouseCursorPosition(point);
+            usleep(1000); // 1ms smooth glide
+        }
+    } else {
+        point.x += dx;
+        point.y += dy;
+        CGWarpMouseCursorPosition(point);
+    }
 
     CGEventRef moveEvent = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, point, kCGMouseButtonLeft);
     if (moveEvent) {
