@@ -5,4 +5,5 @@ export * from './usePhoneControl.js';
 export * from './FindPhoneAlarmModal.js';
 export * from './ScreenFlashlightOverlay.js';
 export * from './ClipboardSyncToast.js';
-
+export * from './PeekScreenModal.js';
+export * from './RemoteTrackpadModal.js';

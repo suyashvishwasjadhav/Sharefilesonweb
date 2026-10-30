@@ -246,6 +246,27 @@ export const SenderPage: React.FC = () => {
       webrtcManager.handleIceCandidate(payload.senderDeviceId, payload.candidate as RTCIceCandidateInit);
     };
 
+    const onScreenPeekRequested = () => {
+      // Look for any active video monitor/camera element on host
+      const video = document.querySelector('video') as HTMLVideoElement | null;
+      if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.min(1280, video.videoWidth);
+          canvas.height = Math.round((canvas.width / video.videoWidth) * video.videoHeight);
+          const ctx = canvas.getContext('2d');
+          if (ctx && session?.sessionId) {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+            socket.emit('screen:peek_frame', {
+              sessionId: session.sessionId,
+              imageBase64: dataUrl,
+            });
+          }
+        } catch {}
+      }
+    };
+
     socket.on('transfer:incoming', onIncoming);
     socket.on('transfer:ready', onReady);
     socket.on('transfer:peer_status', onPeerStatus);
@@ -255,6 +276,7 @@ export const SenderPage: React.FC = () => {
     socket.on('webrtc:offer', onWebRtcOffer);
     socket.on('webrtc:answer', onWebRtcAnswer);
     socket.on('webrtc:ice_candidate', onWebRtcIceCandidate);
+    socket.on('screen:peek_requested', onScreenPeekRequested);
 
     return () => {
       socket.off('transfer:incoming', onIncoming);
@@ -266,6 +288,7 @@ export const SenderPage: React.FC = () => {
       socket.off('webrtc:offer', onWebRtcOffer);
       socket.off('webrtc:answer', onWebRtcAnswer);
       socket.off('webrtc:ice_candidate', onWebRtcIceCandidate);
+      socket.off('screen:peek_requested', onScreenPeekRequested);
     };
   }, []);
 

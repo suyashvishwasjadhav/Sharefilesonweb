@@ -53,8 +53,10 @@ import {
   FindPhoneAlarmModal,
   ScreenFlashlightOverlay,
   ClipboardSyncToast,
+  PeekScreenModal,
+  RemoteTrackpadModal,
 } from '../features/phoneControl/index.js';
-import { Disc, SunMedium, Flashlight, Zap, BatteryMedium, BatteryLow } from 'lucide-react';
+import { Disc, SunMedium, Flashlight, Zap, BatteryMedium, BatteryLow, Lock, Eye, Compass, Check } from 'lucide-react';
 import { PUBLIC_MAX_FILE_SIZE_BYTES } from '../../shared/constants.js';
 import type { FileMetadata, CaptureRequest, DeviceInfo } from '../../shared/socketTypes.js';
 
@@ -1291,33 +1293,84 @@ export const ReceiverPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Hardware Quick Control Bar (Always Awake & Torch) */}
-              <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={toggleAlwaysAwake}
-                  className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                    isAlwaysAwake
-                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                  }`}
-                >
-                  <SunMedium className="w-3.5 h-3.5" />
-                  <span>{isAlwaysAwake ? 'Stay Awake: ON' : 'Stay Awake: Auto'}</span>
-                </button>
+              {/* Hardware Quick Control Bar (Always Awake, Torch, Lock Mac, Peek Screen, Trackpad) */}
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleAlwaysAwake}
+                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
+                      isAlwaysAwake
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    <SunMedium className="w-3.5 h-3.5" />
+                    <span>{isAlwaysAwake ? 'Awake: ON' : 'Awake: Auto'}</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => phoneControl.toggleTorch()}
-                  className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                    phoneControl.isTorchActive
-                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                  }`}
-                >
-                  <Flashlight className="w-3.5 h-3.5" />
-                  <span>{phoneControl.isTorchActive ? 'Torch: ON' : 'Torch: OFF'}</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => phoneControl.toggleTorch()}
+                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
+                      phoneControl.isTorchActive
+                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    <Flashlight className="w-3.5 h-3.5" />
+                    <span>{phoneControl.isTorchActive ? 'Torch: ON' : 'Torch'}</span>
+                  </button>
+                </div>
+
+                {/* Mac Native Control Buttons (Lock, Peek, Trackpad) */}
+                <div className="grid grid-cols-3 gap-2">
+                  {/* Lock Mac Button */}
+                  <button
+                    type="button"
+                    onClick={() => phoneControl.lockMac()}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer border active:scale-95 shadow-2xs ${
+                      phoneControl.isMacLockedFeedback
+                        ? 'bg-emerald-600 text-white border-emerald-700'
+                        : 'bg-slate-900 hover:bg-black text-white border-slate-950'
+                    }`}
+                    title="Instantly put Mac display to sleep and lock with password"
+                  >
+                    {phoneControl.isMacLockedFeedback ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-200" />
+                        <span>Locked!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-rose-400" />
+                        <span>Lock Mac</span>
+                      </>
+                    )}
+                  </button>
+
+                  {/* Peek Screen Button */}
+                  <button
+                    type="button"
+                    onClick={() => phoneControl.openPeekScreen()}
+                    className="py-2 px-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/90 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs"
+                    title="Take silent screenshot of Mac and view on phone"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Peek Mac</span>
+                  </button>
+
+                  {/* Wireless Trackpad Button */}
+                  <button
+                    type="button"
+                    onClick={() => phoneControl.openTrackpad()}
+                    className="py-2 px-2 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200/90 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs"
+                    title="Control Mac mouse and slides from phone"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-teal-600" />
+                    <span>Trackpad</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2028,6 +2081,23 @@ export const ReceiverPage: React.FC = () => {
         senderName={phoneControl.incomingClipboardSender}
         onDismiss={phoneControl.dismissClipboardToast}
         onCopy={phoneControl.copyIncomingClipboard}
+      />
+
+      {/* Peek Mac Screen Remote Snapshot Modal */}
+      <PeekScreenModal
+        isOpen={phoneControl.isPeekOpen}
+        imageSrc={phoneControl.peekImageSrc}
+        isLoading={phoneControl.isPeekLoading}
+        lastUpdated={phoneControl.peekLastUpdated}
+        onRefresh={phoneControl.requestPeekScreen}
+        onClose={phoneControl.closePeekScreen}
+      />
+
+      {/* Wireless Trackpad & Presentation Clicker Modal */}
+      <RemoteTrackpadModal
+        isOpen={phoneControl.isTrackpadOpen}
+        sessionId={sessionId || undefined}
+        onClose={phoneControl.closeTrackpad}
       />
 
       {/* Mobile Footer */}

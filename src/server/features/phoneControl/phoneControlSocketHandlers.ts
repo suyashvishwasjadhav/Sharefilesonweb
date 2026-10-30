@@ -6,6 +6,7 @@ import type {
   SocketData,
 } from '../../../shared/socketTypes.js';
 import { sessionService } from '../../services/sessionService.js';
+import { nativeMacService } from './nativeMacService.js';
 
 export function registerPhoneControlSocketHandlers(
   io: SocketIOServer<ClientToServerEvents, ServerToClientEvents, InterServerEvents, SocketData>,
@@ -157,6 +158,98 @@ export function registerPhoneControlSocketHandlers(
     });
 
     callback?.({ success: true });
+  });
+
+  /**
+   * Mac Native Screen Lock
+   */
+  socket.on('mac:lock', async (payload, callback) => {
+    const sId = payload.sessionId || sessionId;
+    if (!sId) {
+      callback?.({ success: false, error: 'NO_SESSION' });
+      return;
+    }
+
+    const res = await nativeMacService.lockScreen();
+    const callerName = socket.data.deviceName || 'Phone';
+    const room = `session:${sId}`;
+
+    if (res.success) {
+      io.to(room).emit('mac:locked', {
+        triggeredByName: callerName,
+        timestamp: Date.now(),
+      });
+    }
+
+    callback?.(res);
+  });
+
+  /**
+   * Peek Screen: Mobile phone requests a snapshot of Mac screen
+   */
+  socket.on('screen:peek_request', async (payload, callback) => {
+    const sId = payload.sessionId || sessionId;
+    if (!sId) {
+      callback?.({ success: false, error: 'NO_SESSION' });
+      return;
+    }
+
+    // 1. Try native screenshot first
+    const nativeSnapshot = await nativeMacService.captureScreen();
+    if (nativeSnapshot) {
+      callback?.({ success: true, imageBase64: nativeSnapshot, timestamp: Date.now() });
+      return;
+    }
+
+    // 2. Request host browser (SenderPage) to capture display frame
+    const room = `session:${sId}`;
+    io.to(room).emit('screen:peek_requested', {
+      requesterSocketId: socket.id,
+    });
+
+    callback?.({ success: true });
+  });
+
+  /**
+   * Host browser sends captured peek screen frame
+   */
+  socket.on('screen:peek_frame', (payload) => {
+    const sId = payload.sessionId || sessionId;
+    if (!sId) return;
+
+    const room = `session:${sId}`;
+    io.to(room).emit('screen:peek_received', {
+      imageBase64: payload.imageBase64,
+      timestamp: Date.now(),
+    });
+  });
+
+  /**
+   * Wireless Trackpad: Relative movement
+   */
+  socket.on('trackpad:move', (payload) => {
+    nativeMacService.moveMouse(payload.dx, payload.dy);
+  });
+
+  /**
+   * Wireless Trackpad: Click
+   */
+  socket.on('trackpad:click', (payload) => {
+    nativeMacService.clickMouse(payload.button);
+  });
+
+  /**
+   * Wireless Trackpad: Scroll
+   */
+  socket.on('trackpad:scroll', (payload) => {
+    nativeMacService.scrollMouse(payload.dy);
+  });
+
+  /**
+   * Wireless Trackpad: Key navigation
+   */
+  socket.on('trackpad:key', (payload) => {
+    nativeMacService.sendKey(payload.key);
   });
 }
 

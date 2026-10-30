@@ -334,6 +334,31 @@ export interface ClientToServerEvents {
     payload: { sessionId: string; text: string; senderName?: string; targetDeviceId?: string },
     callback?: (res: { success: boolean }) => void,
   ) => void;
+
+  /* Mac Remote Suite Client Events */
+  'mac:lock': (
+    payload: { sessionId: string },
+    callback?: (res: { success: boolean; error?: string }) => void,
+  ) => void;
+  'screen:peek_request': (
+    payload: { sessionId: string },
+    callback?: (res: { success: boolean; imageBase64?: string; timestamp?: number; error?: string }) => void,
+  ) => void;
+  'screen:peek_frame': (
+    payload: { sessionId: string; imageBase64: string },
+  ) => void;
+  'trackpad:move': (
+    payload: { sessionId: string; dx: number; dy: number },
+  ) => void;
+  'trackpad:click': (
+    payload: { sessionId: string; button: 'left' | 'right' | 'double' },
+  ) => void;
+  'trackpad:scroll': (
+    payload: { sessionId: string; dy: number },
+  ) => void;
+  'trackpad:key': (
+    payload: { sessionId: string; key: 'left' | 'right' | 'space' | 'esc' },
+  ) => void;
 }
 
 /**
@@ -456,6 +481,11 @@ export interface ServerToClientEvents {
   'phone:torch_state_changed': (payload: { deviceId: string; enabled: boolean; supported: boolean }) => void;
   'device:battery_changed': (payload: { deviceId: string; level: number; charging: boolean }) => void;
   'clipboard:received': (payload: { text: string; senderName: string; timestamp: number }) => void;
+
+  /* Mac Remote Suite Server Events */
+  'mac:locked': (payload: { triggeredByName: string; timestamp: number }) => void;
+  'screen:peek_requested': (payload: { requesterSocketId: string }) => void;
+  'screen:peek_received': (payload: { imageBase64: string; timestamp: number }) => void;
 }
 
 /**

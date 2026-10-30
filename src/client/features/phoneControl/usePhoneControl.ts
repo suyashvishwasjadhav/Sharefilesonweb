@@ -10,10 +10,23 @@ export interface PhoneControlState {
   isScreenFlashlight: boolean;
   incomingClipboardText: string | null;
   incomingClipboardSender: string | null;
+  // Mac Remote Suite
+  isMacLockedFeedback: boolean;
+  isPeekOpen: boolean;
+  peekImageSrc: string | null;
+  isPeekLoading: boolean;
+  peekLastUpdated: number | null;
+  isTrackpadOpen: boolean;
   dismissAlarm: () => void;
   toggleTorch: (enabled?: boolean) => Promise<void>;
   dismissClipboardToast: () => void;
   copyIncomingClipboard: () => Promise<boolean>;
+  lockMac: () => Promise<boolean>;
+  openPeekScreen: () => void;
+  closePeekScreen: () => void;
+  requestPeekScreen: () => void;
+  openTrackpad: () => void;
+  closeTrackpad: () => void;
 }
 
 export function usePhoneControl(sessionId?: string): PhoneControlState {
@@ -23,6 +36,14 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
   const [isScreenFlashlight, setIsScreenFlashlight] = useState<boolean>(false);
   const [incomingClipboardText, setIncomingClipboardText] = useState<string | null>(null);
   const [incomingClipboardSender, setIncomingClipboardSender] = useState<string | null>(null);
+
+  // Mac Remote Suite states
+  const [isMacLockedFeedback, setIsMacLockedFeedback] = useState<boolean>(false);
+  const [isPeekOpen, setIsPeekOpen] = useState<boolean>(false);
+  const [peekImageSrc, setPeekImageSrc] = useState<string | null>(null);
+  const [isPeekLoading, setIsPeekLoading] = useState<boolean>(false);
+  const [peekLastUpdated, setPeekLastUpdated] = useState<number | null>(null);
+  const [isTrackpadOpen, setIsTrackpadOpen] = useState<boolean>(false);
 
   const clipboardTimerRef = useRef<number | null>(null);
 
@@ -80,6 +101,56 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
     return false;
   }, [incomingClipboardText, dismissClipboardToast]);
 
+  const lockMac = useCallback(async (): Promise<boolean> => {
+    if (!sessionId) return false;
+    const socket = getSocket();
+    if (!socket.connected) return false;
+
+    return new Promise<boolean>((resolve) => {
+      socket.emit('mac:lock', { sessionId }, (res) => {
+        if (res?.success) {
+          setIsMacLockedFeedback(true);
+          setTimeout(() => setIsMacLockedFeedback(false), 2500);
+          resolve(true);
+        } else {
+          resolve(false);
+        }
+      });
+    });
+  }, [sessionId]);
+
+  const requestPeekScreen = useCallback(() => {
+    if (!sessionId) return;
+    const socket = getSocket();
+    if (!socket.connected) return;
+
+    setIsPeekLoading(true);
+    socket.emit('screen:peek_request', { sessionId }, (res) => {
+      if (res?.success && res.imageBase64) {
+        setPeekImageSrc(res.imageBase64);
+        setPeekLastUpdated(res.timestamp || Date.now());
+        setIsPeekLoading(false);
+      }
+    });
+  }, [sessionId]);
+
+  const openPeekScreen = useCallback(() => {
+    setIsPeekOpen(true);
+    requestPeekScreen();
+  }, [requestPeekScreen]);
+
+  const closePeekScreen = useCallback(() => {
+    setIsPeekOpen(false);
+  }, []);
+
+  const openTrackpad = useCallback(() => {
+    setIsTrackpadOpen(true);
+  }, []);
+
+  const closeTrackpad = useCallback(() => {
+    setIsTrackpadOpen(false);
+  }, []);
+
   useEffect(() => {
     const socket = getSocket();
 
@@ -129,16 +200,31 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
       }, 10000);
     };
 
+    const onPeekReceived = (payload: { imageBase64: string; timestamp: number }) => {
+      setPeekImageSrc(payload.imageBase64);
+      setPeekLastUpdated(payload.timestamp);
+      setIsPeekLoading(false);
+    };
+
+    const onMacLocked = () => {
+      setIsMacLockedFeedback(true);
+      setTimeout(() => setIsMacLockedFeedback(false), 2500);
+    };
+
     socket.on('phone:find_buzzed', onFindBuzzed);
     socket.on('phone:find_dismissed', onFindDismissed);
     socket.on('phone:torch_set', onTorchSet);
     socket.on('clipboard:received', onClipboardReceived);
+    socket.on('screen:peek_received', onPeekReceived);
+    socket.on('mac:locked', onMacLocked);
 
     return () => {
       socket.off('phone:find_buzzed', onFindBuzzed);
       socket.off('phone:find_dismissed', onFindDismissed);
       socket.off('phone:torch_set', onTorchSet);
       socket.off('clipboard:received', onClipboardReceived);
+      socket.off('screen:peek_received', onPeekReceived);
+      socket.off('mac:locked', onMacLocked);
       buzzerService.stop();
       if (clipboardTimerRef.current !== null) {
         clearTimeout(clipboardTimerRef.current);
@@ -153,10 +239,22 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
     isScreenFlashlight,
     incomingClipboardText,
     incomingClipboardSender,
+    isMacLockedFeedback,
+    isPeekOpen,
+    peekImageSrc,
+    isPeekLoading,
+    peekLastUpdated,
+    isTrackpadOpen,
     dismissAlarm,
     toggleTorch,
     dismissClipboardToast,
     copyIncomingClipboard,
+    lockMac,
+    openPeekScreen,
+    closePeekScreen,
+    requestPeekScreen,
+    openTrackpad,
+    closeTrackpad,
   };
 }
 
