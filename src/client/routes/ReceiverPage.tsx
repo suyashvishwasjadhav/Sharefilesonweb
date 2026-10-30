@@ -47,7 +47,14 @@ import {
 } from '../features/clickToCall/index.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useNowPlaying, NowPlayingWidget } from '../features/nowPlaying/index.js';
-import { Disc } from 'lucide-react';
+import {
+  usePhoneControl,
+  useBatteryMonitor,
+  FindPhoneAlarmModal,
+  ScreenFlashlightOverlay,
+  ClipboardSyncToast,
+} from '../features/phoneControl/index.js';
+import { Disc, SunMedium, Flashlight, Zap, BatteryMedium, BatteryLow } from 'lucide-react';
 import { PUBLIC_MAX_FILE_SIZE_BYTES } from '../../shared/constants.js';
 import type { FileMetadata, CaptureRequest, DeviceInfo } from '../../shared/socketTypes.js';
 
@@ -138,9 +145,11 @@ export const ReceiverPage: React.FC = () => {
   const [sendError, setSendError] = useState<string | null>(null);
   const [transferTransport, setTransferTransport] = useState<'p2p' | 'http'>('p2p');
 
-  // Feature #16: No Sleeping Mid-Transfer
+  // Feature #16: No Sleeping Mid-Transfer & Persistent Screen Wake Lock
   const isTransferring = isUploading || receivingTransfer !== null || readyDownloads.some(d => !d.downloadStarted);
-  const { isWakeLockActive } = useWakeLock(isTransferring);
+  const { isWakeLockActive, isAlwaysAwake, toggleAlwaysAwake } = useWakeLock(isTransferring);
+  const battery = useBatteryMonitor(sessionId || undefined);
+  const phoneControl = usePhoneControl(sessionId || undefined);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraCaptureInputRef = useRef<HTMLInputElement | null>(null);
   const videoCaptureInputRef = useRef<HTMLInputElement | null>(null);
@@ -1230,28 +1239,85 @@ export const ReceiverPage: React.FC = () => {
         {!isTerminatedByHost && !isLoading && !error && isJoined && (
           <div className="space-y-4 animate-in fade-in">
             {/* Connected Card */}
-            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs flex items-center gap-3.5">
-              <div
-                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                  isHostReconnecting ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
-                }`}
-              >
-                <Laptop className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="text-sm font-semibold text-slate-900 truncate">
-                    {senderDeviceName}
-                  </h3>
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isHostReconnecting ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                      isHostReconnecting ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
                     }`}
-                  ></span>
+                  >
+                    <Laptop className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="text-sm font-semibold text-slate-900 truncate">
+                        {senderDeviceName}
+                      </h3>
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          isHostReconnecting ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                        }`}
+                      ></span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isHostReconnecting ? 'MacBook reloaded • Reconnecting...' : 'Connected over local Wi-Fi'}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {isHostReconnecting ? 'MacBook reloaded • Reconnecting...' : 'Connected over local Wi-Fi'}
-                </p>
+
+                {/* Battery Status Pill */}
+                {battery.isSupported && (
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                      battery.charging
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : battery.level > 0.5
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : battery.level > 0.2
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-rose-50 text-rose-800 border-rose-200'
+                    }`}
+                  >
+                    {battery.charging ? (
+                      <Zap className="w-3 h-3 text-amber-600 fill-amber-600" />
+                    ) : battery.level > 0.2 ? (
+                      <BatteryMedium className="w-3 h-3 text-emerald-600" />
+                    ) : (
+                      <BatteryLow className="w-3 h-3 text-rose-600" />
+                    )}
+                    <span>{Math.round(battery.level * 100)}%</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Hardware Quick Control Bar (Always Awake & Torch) */}
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={toggleAlwaysAwake}
+                  className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
+                    isAlwaysAwake
+                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <SunMedium className="w-3.5 h-3.5" />
+                  <span>{isAlwaysAwake ? 'Stay Awake: ON' : 'Stay Awake: Auto'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => phoneControl.toggleTorch()}
+                  className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
+                    phoneControl.isTorchActive
+                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  <Flashlight className="w-3.5 h-3.5" />
+                  <span>{phoneControl.isTorchActive ? 'Torch: ON' : 'Torch: OFF'}</span>
+                </button>
               </div>
             </div>
 
@@ -1267,7 +1333,7 @@ export const ReceiverPage: React.FC = () => {
             {isWakeLockActive && (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-900 animate-in fade-in">
                 <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>Awake Guard Active • Screen won't sleep mid-transfer</span>
+                <span>Awake Guard Active • Screen won't sleep {isAlwaysAwake ? '(Always Awake)' : 'mid-transfer'}</span>
               </div>
             )}
 
@@ -1941,6 +2007,27 @@ export const ReceiverPage: React.FC = () => {
       <VerificationCodeToast
         incomingCode={clickToCall.incomingCode}
         onDismiss={clickToCall.dismissIncomingCode}
+      />
+
+      {/* Find My Phone Alarm Siren Modal */}
+      <FindPhoneAlarmModal
+        isOpen={phoneControl.isAlarmActive}
+        triggeredBy={phoneControl.alarmTriggeredBy}
+        onDismiss={phoneControl.dismissAlarm}
+      />
+
+      {/* Screen Flashlight Mode (Full White Screen) */}
+      <ScreenFlashlightOverlay
+        isActive={phoneControl.isScreenFlashlight}
+        onTurnOff={() => phoneControl.toggleTorch(false)}
+      />
+
+      {/* Remote Instant Clipboard Received Toast */}
+      <ClipboardSyncToast
+        text={phoneControl.incomingClipboardText}
+        senderName={phoneControl.incomingClipboardSender}
+        onDismiss={phoneControl.dismissClipboardToast}
+        onCopy={phoneControl.copyIncomingClipboard}
       />
 
       {/* Mobile Footer */}

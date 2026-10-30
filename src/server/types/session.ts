@@ -7,6 +7,13 @@ export interface ConnectedPeerDevice {
   deviceName: string;
   deviceType: 'mac' | 'android' | 'ios' | 'windows' | 'linux' | 'browser';
   connectedAt: Date;
+  battery?: {
+    level: number;
+    charging: boolean;
+  };
+  torchSupported?: boolean;
+  torchActive?: boolean;
+  isPinging?: boolean;
 }
 
 export type RoomMode = 'admin' | 'open';

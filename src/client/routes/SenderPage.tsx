@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodePanel } from '../components/QRCodePanel.js';
 import { NetworkDiagnostics } from '../components/NetworkDiagnostics.js';
@@ -346,6 +346,56 @@ export const SenderPage: React.FC = () => {
     }
   };
 
+  const handlePingDevice = useCallback((targetDeviceId: string, active: boolean) => {
+    if (!session?.sessionId) return;
+    const socket = getSocket();
+    if (socket.connected) {
+      socket.emit('phone:find_buzz', {
+        sessionId: session.sessionId,
+        targetDeviceId,
+        active,
+      });
+    }
+  }, [session?.sessionId]);
+
+  const handleToggleTorch = useCallback((targetDeviceId: string, enabled: boolean) => {
+    if (!session?.sessionId) return;
+    const socket = getSocket();
+    if (socket.connected) {
+      socket.emit('phone:torch_toggle', {
+        sessionId: session.sessionId,
+        targetDeviceId,
+        enabled,
+      });
+    }
+  }, [session?.sessionId]);
+
+  const handlePushClipboard = useCallback(async (targetDeviceId: string) => {
+    if (!session?.sessionId) return;
+    try {
+      let clipText = '';
+      if (navigator.clipboard?.readText) {
+        clipText = await navigator.clipboard.readText();
+      }
+      if (!clipText && liveText.scratchpad) {
+        clipText = liveText.scratchpad;
+      }
+      if (!clipText) return;
+
+      const socket = getSocket();
+      if (socket.connected) {
+        socket.emit('clipboard:push', {
+          sessionId: session.sessionId,
+          text: clipText,
+          targetDeviceId,
+          senderName: 'MacBook (Host)',
+        });
+      }
+    } catch (err) {
+      console.warn('Clipboard read failed:', err);
+    }
+  }, [session?.sessionId, liveText.scratchpad]);
+
   return (
     <div className="min-h-screen bg-slate-50/60 text-slate-900 flex flex-col">
       {/* Top Navigation Bar with Masked Room Code & Action Buttons */}
@@ -531,6 +581,9 @@ export const SenderPage: React.FC = () => {
                   <DeviceRoster
                     devices={connectedDevices}
                     hostDeviceName="MacBook (Host)"
+                    onPingDevice={handlePingDevice}
+                    onToggleTorch={handleToggleTorch}
+                    onPushClipboard={handlePushClipboard}
                   />
 
                   {/* Continuity Camera: Insert from Phone Button */}

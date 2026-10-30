@@ -368,7 +368,60 @@ export class SessionService {
       deviceId: d.deviceId,
       deviceName: d.deviceName,
       deviceType: d.deviceType,
+      battery: d.battery,
+      torchSupported: d.torchSupported,
+      torchActive: d.torchActive,
+      isPinging: d.isPinging,
     }));
+  }
+
+  /**
+   * Update battery status for a connected device
+   */
+  public updateDeviceBattery(
+    sessionId: string,
+    deviceId: string,
+    battery: { level: number; charging: boolean },
+  ): boolean {
+    const session = this.getSessionById(sessionId);
+    if (!session) return false;
+    const device = session.connectedDevices.get(deviceId);
+    if (!device) return false;
+    device.battery = battery;
+    return true;
+  }
+
+  /**
+   * Update torch status for a connected device
+   */
+  public updateDeviceTorch(
+    sessionId: string,
+    deviceId: string,
+    torch: { enabled: boolean; supported: boolean },
+  ): boolean {
+    const session = this.getSessionById(sessionId);
+    if (!session) return false;
+    const device = session.connectedDevices.get(deviceId);
+    if (!device) return false;
+    device.torchActive = torch.enabled;
+    device.torchSupported = torch.supported;
+    return true;
+  }
+
+  /**
+   * Update ping / find phone state for a connected device
+   */
+  public updateDevicePinging(
+    sessionId: string,
+    deviceId: string,
+    isPinging: boolean,
+  ): boolean {
+    const session = this.getSessionById(sessionId);
+    if (!session) return false;
+    const device = session.connectedDevices.get(deviceId);
+    if (!device) return false;
+    device.isPinging = isPinging;
+    return true;
   }
 
   /**

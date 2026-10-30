@@ -13,6 +13,7 @@ import { registerCaptureSocketHandlers, releaseCaptureLock } from '../features/r
 import { registerStreamSocketHandlers, handleStreamDisconnect } from '../features/liveStream/streamSocketHandlers.js';
 import { registerCallSocketHandlers } from '../features/clickToCall/index.js';
 import { registerMediaSocketHandlers, getRoomMediaState, triggerRoomBarrierSync } from '../features/nowPlaying/index.js';
+import { registerPhoneControlSocketHandlers } from '../features/phoneControl/index.js';
 
 interface PendingPermission {
   request: BroadcastPermissionRequest;
@@ -449,6 +450,11 @@ export function registerSocketEvents(
        * Feature #28: Now Playing Media Remote & Lock-Screen Controller
        */
       registerMediaSocketHandlers(io, socket);
+
+      /**
+       * Phone Remote Control Suite (Buzzer, Torch, Battery, Instant Clipboard)
+       */
+      registerPhoneControlSocketHandlers(io, socket);
 
       /**
        * Clean up on socket disconnection

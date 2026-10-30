@@ -5,6 +5,13 @@ export interface DeviceInfo {
   deviceName: string;
   deviceType: 'mac' | 'android' | 'ios' | 'windows' | 'linux' | 'browser';
   userAgent?: string;
+  battery?: {
+    level: number; // 0 to 1
+    charging: boolean;
+  };
+  torchSupported?: boolean;
+  torchActive?: boolean;
+  isPinging?: boolean;
 }
 
 export interface FileMetadata {
@@ -303,6 +310,30 @@ export interface ClientToServerEvents {
   'media:client_ready': (
     payload: { sessionId: string; triggerId: string },
   ) => void;
+
+  /* Phone Remote Control Suite Client Events */
+  'phone:find_buzz': (
+    payload: { sessionId: string; targetDeviceId?: string; active: boolean },
+    callback?: (res: { success: boolean }) => void,
+  ) => void;
+  'phone:find_dismiss': (
+    payload: { sessionId: string; targetDeviceId?: string },
+    callback?: (res: { success: boolean }) => void,
+  ) => void;
+  'phone:torch_toggle': (
+    payload: { sessionId: string; targetDeviceId?: string; enabled: boolean },
+    callback?: (res: { success: boolean; supported?: boolean }) => void,
+  ) => void;
+  'phone:torch_status': (
+    payload: { sessionId: string; enabled: boolean; supported: boolean },
+  ) => void;
+  'device:battery_update': (
+    payload: { sessionId: string; level: number; charging: boolean },
+  ) => void;
+  'clipboard:push': (
+    payload: { sessionId: string; text: string; senderName?: string; targetDeviceId?: string },
+    callback?: (res: { success: boolean }) => void,
+  ) => void;
 }
 
 /**
@@ -417,6 +448,14 @@ export interface ServerToClientEvents {
   'media:time_sync': (payload: { currentTime: number; isPlaying: boolean; timestamp: number }) => void;
   'media:prepare_play': (payload: { sessionId: string; triggerId: string; targetMediaTime: number }) => void;
   'media:start_play': (payload: { sessionId: string; triggerId: string; startAtServerTime: number; startMediaTime: number }) => void;
+
+  /* Phone Remote Control Suite Server Events */
+  'phone:find_buzzed': (payload: { targetDeviceId?: string; active: boolean; triggeredByName: string }) => void;
+  'phone:find_dismissed': (payload: { targetDeviceId?: string; dismissedByName: string }) => void;
+  'phone:torch_set': (payload: { targetDeviceId?: string; enabled: boolean }) => void;
+  'phone:torch_state_changed': (payload: { deviceId: string; enabled: boolean; supported: boolean }) => void;
+  'device:battery_changed': (payload: { deviceId: string; level: number; charging: boolean }) => void;
+  'clipboard:received': (payload: { text: string; senderName: string; timestamp: number }) => void;
 }
 
 /**
