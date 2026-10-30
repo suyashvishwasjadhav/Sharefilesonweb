@@ -1357,7 +1357,7 @@ export const ReceiverPage: React.FC = () => {
                     title="Take silent screenshot of Mac and view on phone"
                   >
                     <Eye className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Peek Mac</span>
+                    <span>Sneak Peek</span>
                   </button>
 
                   {/* Wireless Trackpad Button */}

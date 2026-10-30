@@ -79,7 +79,6 @@ export const SenderPage: React.FC = () => {
   const acceptedIncomingTransferIdsRef = useRef<Set<string>>(new Set());
   const [activeRightTab, setActiveRightTab] = useState<'files' | 'text' | 'stream' | 'media'>('files');
   const [isPeekMirrorActive, setIsPeekMirrorActive] = useState<boolean>(false);
-  const [isPeekPromptOpen, setIsPeekPromptOpen] = useState<boolean>(false);
   const peekStreamRef = useRef<MediaStream | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -115,7 +114,13 @@ export const SenderPage: React.FC = () => {
     } catch {}
   }, []);
 
-  const startPeekMirror = useCallback(async () => {
+  const togglePeekMirror = useCallback(async () => {
+    if (isPeekMirrorActive && peekStreamRef.current) {
+      peekStreamRef.current.getTracks().forEach((t) => t.stop());
+      peekStreamRef.current = null;
+      setIsPeekMirrorActive(false);
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: { frameRate: 5 },
@@ -123,7 +128,6 @@ export const SenderPage: React.FC = () => {
       });
       peekStreamRef.current = stream;
       setIsPeekMirrorActive(true);
-      setIsPeekPromptOpen(false);
       sendPeekFrameFromStream(stream);
 
       const track = stream.getVideoTracks()[0];
@@ -135,19 +139,8 @@ export const SenderPage: React.FC = () => {
       }
     } catch (err) {
       console.warn('Screen share permission cancelled or denied:', err);
-      setIsPeekPromptOpen(false);
     }
-  }, [sendPeekFrameFromStream]);
-
-  const togglePeekMirror = useCallback(async () => {
-    if (isPeekMirrorActive && peekStreamRef.current) {
-      peekStreamRef.current.getTracks().forEach((t) => t.stop());
-      peekStreamRef.current = null;
-      setIsPeekMirrorActive(false);
-      return;
-    }
-    await startPeekMirror();
-  }, [isPeekMirrorActive, startPeekMirror]);
+  }, [isPeekMirrorActive, sendPeekFrameFromStream]);
 
   const remoteCapture = useRemoteCapture({
     sessionId: session?.sessionId,
@@ -319,14 +312,10 @@ export const SenderPage: React.FC = () => {
     const onScreenPeekRequested = async () => {
       if (!session?.sessionId) return;
 
-      // 1. Capture from active peek mirror display stream if enabled
+      // Capture silently from active peek mirror display stream if enabled
       if (peekStreamRef.current && peekStreamRef.current.active) {
         sendPeekFrameFromStream(peekStreamRef.current);
-        return;
       }
-
-      // 2. Open prompt dialog on Mac so user can approve via gesture
-      setIsPeekPromptOpen(true);
     };
 
     socket.on('transfer:incoming', onIncoming);
@@ -843,38 +832,6 @@ export const SenderPage: React.FC = () => {
         </div>
       )}
 
-      {/* Screen Peek Approval Dialog for Phone */}
-      {isPeekPromptOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
-              <Eye className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-800">Phone Requested Screen Peek</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Your connected phone wants to view a snapshot of your Mac display. Click below to approve.
-              </p>
-            </div>
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setIsPeekPromptOpen(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-              >
-                Dismiss
-              </button>
-              <button
-                type="button"
-                onClick={startPeekMirror}
-                className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-              >
-                Approve &amp; Share
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

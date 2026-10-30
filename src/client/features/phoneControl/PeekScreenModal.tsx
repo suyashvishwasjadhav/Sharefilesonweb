@@ -34,11 +34,11 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
           </div>
           <div>
             <h3 className="text-sm font-bold flex items-center gap-1.5">
-              <span>Peek Mac Screen</span>
+              <span>Sneak Peek (Mac Screen)</span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             </h3>
             <p className="text-[11px] text-slate-400">
-              {isLoading ? 'Capturing screen snapshot...' : `Updated at ${formattedTime}`}
+              {isLoading ? 'Snapping Mac screen photo...' : `Updated at ${formattedTime}`}
             </p>
           </div>
         </div>
@@ -58,9 +58,9 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-xs text-white p-6 text-center space-y-3">
             <div className="w-9 h-9 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin" />
             <div className="space-y-1">
-              <p className="text-sm font-bold text-white">Connecting to Mac Display...</p>
+              <p className="text-sm font-bold text-white">Taking Mac Photo...</p>
               <p className="text-xs text-slate-300 max-w-xs">
-                If prompted on your MacBook, click <span className="font-semibold text-indigo-400">"Share Entire Screen"</span> to approve the peek view.
+                Capturing silent snapshot of your Mac screen.
               </p>
             </div>
           </div>
@@ -81,7 +81,7 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
             </div>
             <p className="text-xs font-semibold text-slate-300">No snapshot yet</p>
             <p className="text-[11px] text-slate-500">
-              Tap <span className="text-indigo-400 font-semibold">"Refresh Snapshot"</span> below and approve screen sharing on your Mac.
+              Tap <span className="text-indigo-400 font-semibold">"Take Sneak Peek"</span> below to take a silent snapshot.
             </p>
           </div>
         ) : null}
@@ -91,7 +91,7 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
       <div className="p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>Local Wi-Fi • Encrypted & Private</span>
+          <span>Local Wi-Fi • Silent & Private</span>
         </div>
 
         <button
@@ -101,7 +101,7 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
           className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-indigo-600/30 active:scale-95 transition-all cursor-pointer"
         >
           <RotateCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Refresh Snapshot</span>
+          <span>Take Sneak Peek</span>
         </button>
       </div>
     </div>

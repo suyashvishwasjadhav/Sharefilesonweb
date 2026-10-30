@@ -194,10 +194,16 @@ export function registerPhoneControlSocketHandlers(
       return;
     }
 
-    // 1. Try native screenshot first
+    // 1. Try native screenshot first (100% silent & zero modals)
     const nativeSnapshot = await nativeMacService.captureScreen();
     if (nativeSnapshot) {
-      callback?.({ success: true, imageBase64: nativeSnapshot, timestamp: Date.now() });
+      const now = Date.now();
+      callback?.({ success: true, imageBase64: nativeSnapshot, timestamp: now });
+      const room = `session:${sId}`;
+      io.to(room).emit('screen:peek_received', {
+        imageBase64: nativeSnapshot,
+        timestamp: now,
+      });
       return;
     }
 
