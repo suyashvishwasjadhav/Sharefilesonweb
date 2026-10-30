@@ -146,3 +146,4 @@ describe('Mac Remote Suite Integration (Lock Screen, Peek Screen, Wireless Track
     expect(phoneSocket.connected).toBe(true);
   });
 });
+

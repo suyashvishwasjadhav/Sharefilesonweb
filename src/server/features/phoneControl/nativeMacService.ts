@@ -21,8 +21,17 @@ class NativeMacService {
     const platform = process.platform;
     try {
       if (platform === 'darwin') {
-        await execAsync('/usr/bin/pmset displaysleepnow');
-        return { success: true };
+        try {
+          // Method 1: macOS official native SACLockScreenImmediate (login.framework)
+          await execAsync(
+            'python3 -c "import ctypes; ctypes.cdll.LoadLibrary(\'/System/Library/PrivateFrameworks/login.framework/Versions/Current/login\').SACLockScreenImmediate()"'
+          );
+          return { success: true };
+        } catch {
+          // Method 2: Fallback to display sleep
+          await execAsync('/usr/bin/pmset displaysleepnow');
+          return { success: true };
+        }
       }
       if (platform === 'win32') {
         await execAsync('rundll32.exe user32.dll,LockWorkStation');

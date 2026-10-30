@@ -156,10 +156,13 @@ export const RemoteTrackpadModal: React.FC<RemoteTrackpadModalProps> = ({
             {clickFeedback}
           </div>
         ) : (
-          <div className="text-center space-y-2 pointer-events-none opacity-40">
+          <div className="text-center space-y-2 pointer-events-none opacity-40 px-4">
             <MousePointer className="w-8 h-8 mx-auto text-slate-300" />
             <p className="text-xs font-semibold text-slate-300">Drag to move mouse</p>
-            <p className="text-[10px] text-slate-500">Tap anywhere for Left Click • 2-finger tap for Right Click</p>
+            <p className="text-[10px] text-slate-500">Tap for Left Click • 2-finger tap for Right Click • 2-finger drag to scroll</p>
+            <p className="text-[9px] text-slate-600 max-w-xs mx-auto pt-1">
+              Note: macOS requires Accessibility permission for Terminal in System Settings &gt; Privacy &amp; Security &gt; Accessibility.
+            </p>
           </div>
         )}
       </div>

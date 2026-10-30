@@ -36,7 +36,7 @@ import {
 } from '../features/clickToCall/index.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useNowPlaying, NowPlayingWidget } from '../features/nowPlaying/index.js';
-import { Disc, ShieldCheck, Film } from 'lucide-react';
+import { Disc, ShieldCheck, Film, Eye } from 'lucide-react';
 
 export const SenderPage: React.FC = () => {
   const navigate = useNavigate();
@@ -78,6 +78,34 @@ export const SenderPage: React.FC = () => {
   const [isJoinModalOpen, setIsJoinModalOpen] = useState<boolean>(false);
   const acceptedIncomingTransferIdsRef = useRef<Set<string>>(new Set());
   const [activeRightTab, setActiveRightTab] = useState<'files' | 'text' | 'stream' | 'media'>('files');
+  const [isPeekMirrorActive, setIsPeekMirrorActive] = useState<boolean>(false);
+  const peekStreamRef = useRef<MediaStream | null>(null);
+
+  const togglePeekMirror = useCallback(async () => {
+    if (isPeekMirrorActive && peekStreamRef.current) {
+      peekStreamRef.current.getTracks().forEach((t) => t.stop());
+      peekStreamRef.current = null;
+      setIsPeekMirrorActive(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 5 },
+        audio: false,
+      });
+      peekStreamRef.current = stream;
+      setIsPeekMirrorActive(true);
+      const track = stream.getVideoTracks()[0];
+      if (track) {
+        track.onended = () => {
+          peekStreamRef.current = null;
+          setIsPeekMirrorActive(false);
+        };
+      }
+    } catch (err) {
+      console.warn('Screen share permission cancelled or denied:', err);
+    }
+  }, [isPeekMirrorActive]);
 
   const remoteCapture = useRemoteCapture({
     sessionId: session?.sessionId,
@@ -246,8 +274,39 @@ export const SenderPage: React.FC = () => {
       webrtcManager.handleIceCandidate(payload.senderDeviceId, payload.candidate as RTCIceCandidateInit);
     };
 
-    const onScreenPeekRequested = () => {
-      // Look for any active video monitor/camera element on host
+    const onScreenPeekRequested = async () => {
+      if (!session?.sessionId) return;
+      const socket = getSocket();
+
+      // 1. Capture from active peek mirror display stream if enabled
+      if (peekStreamRef.current && peekStreamRef.current.active) {
+        const track = peekStreamRef.current.getVideoTracks()[0];
+        if (track) {
+          try {
+            const video = document.createElement('video');
+            video.srcObject = new MediaStream([track]);
+            video.muted = true;
+            await video.play();
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.min(1280, video.videoWidth || 1280);
+            canvas.height = Math.round((canvas.width / (video.videoWidth || 1280)) * (video.videoHeight || 720));
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+              socket.emit('screen:peek_frame', {
+                sessionId: session.sessionId,
+                imageBase64: dataUrl,
+              });
+              video.pause();
+              video.srcObject = null;
+              return;
+            }
+          } catch {}
+        }
+      }
+
+      // 2. Look for any active video monitor/camera element on host
       const video = document.querySelector('video') as HTMLVideoElement | null;
       if (video && video.videoWidth > 0 && video.videoHeight > 0) {
         try {
@@ -255,7 +314,7 @@ export const SenderPage: React.FC = () => {
           canvas.width = Math.min(1280, video.videoWidth);
           canvas.height = Math.round((canvas.width / video.videoWidth) * video.videoHeight);
           const ctx = canvas.getContext('2d');
-          if (ctx && session?.sessionId) {
+          if (ctx) {
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
             socket.emit('screen:peek_frame', {
@@ -541,13 +600,30 @@ export const SenderPage: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Awake Guard Status Badge (Feature #16) */}
-                {isWakeLockActive && (
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-100/80 border border-amber-300/80 text-[11px] font-semibold text-amber-900 shrink-0">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Awake Guard Active</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Screen Peek Mirroring Toggle */}
+                  <button
+                    type="button"
+                    onClick={togglePeekMirror}
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                      isPeekMirrorActive
+                        ? 'bg-indigo-100 border-indigo-300 text-indigo-900 shadow-2xs'
+                        : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 shadow-2xs'
+                    }`}
+                    title="Share screen display to allow phone to peek screen"
+                  >
+                    <Eye className={`w-3.5 h-3.5 ${isPeekMirrorActive ? 'text-indigo-600' : 'text-slate-500'}`} />
+                    <span>{isPeekMirrorActive ? 'Peek Mirror: Active' : 'Enable Peek Mirror'}</span>
+                  </button>
+
+                  {/* Awake Guard Status Badge (Feature #16) */}
+                  {isWakeLockActive && (
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-100/80 border border-amber-300/80 text-[11px] font-semibold text-amber-900">
+                      <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Awake Guard Active</span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Feature #28: Now Playing Media Player - Always kept mounted so video element & audio ref are never unmounted */}
