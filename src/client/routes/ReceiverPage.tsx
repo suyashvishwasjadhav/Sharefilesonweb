@@ -2098,6 +2098,7 @@ export const ReceiverPage: React.FC = () => {
         isOpen={phoneControl.isTrackpadOpen}
         sessionId={sessionId || undefined}
         onClose={phoneControl.closeTrackpad}
+        onPromptAccessibility={phoneControl.promptAccessibility}
       />
 
       {/* Mobile Footer */}

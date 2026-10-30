@@ -1,4 +1,4 @@
-import { exec, execFile } from 'child_process';
+import { exec, execFile, spawn, ChildProcess } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
@@ -6,12 +6,69 @@ import { promisify } from 'util';
 const execAsync = promisify(exec);
 
 class NativeMacService {
-  private binPath: string;
-  private hasBinary: boolean = false;
+  private daemonProcess: ChildProcess | null = null;
+  private binPath: string | null = null;
 
   constructor() {
-    this.binPath = path.resolve(process.cwd(), 'bin', 'mac_input');
-    this.hasBinary = fs.existsSync(this.binPath);
+    this.binPath = this.resolveBinaryPath();
+    if (process.platform === 'darwin') {
+      this.initDaemon();
+    }
+  }
+
+  private resolveBinaryPath(): string | null {
+    const candidatePaths = [
+      path.resolve(process.cwd(), 'bin', 'mac_input'),
+      path.resolve(__dirname, '../../../../bin/mac_input'),
+      path.resolve(__dirname, '../../../bin/mac_input'),
+      path.resolve(__dirname, '../../bin/mac_input'),
+      '/Users/macm2/Downloads/idk/bin/mac_input',
+    ];
+    for (const p of candidatePaths) {
+      if (fs.existsSync(p)) return p;
+    }
+    return null;
+  }
+
+  private initDaemon(): void {
+    if (!this.binPath && !this.resolveBinaryPath()) return;
+    const bin = this.binPath || this.resolveBinaryPath();
+    if (!bin) return;
+
+    try {
+      this.daemonProcess = spawn(bin, ['daemon'], {
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+
+      this.daemonProcess.on('exit', () => {
+        this.daemonProcess = null;
+      });
+
+      this.daemonProcess.on('error', () => {
+        this.daemonProcess = null;
+      });
+    } catch (err) {
+      console.warn('[NativeMacService] Failed to spawn mac_input daemon:', err);
+      this.daemonProcess = null;
+    }
+  }
+
+  private sendDaemonCommand(cmd: string): void {
+    if (process.platform !== 'darwin') return;
+
+    if (!this.daemonProcess || this.daemonProcess.killed || !this.daemonProcess.stdin?.writable) {
+      this.initDaemon();
+    }
+
+    if (this.daemonProcess && this.daemonProcess.stdin?.writable) {
+      this.daemonProcess.stdin.write(`${cmd}\n`);
+    } else {
+      // Fallback to one-shot execFile
+      const bin = this.binPath || this.resolveBinaryPath();
+      if (!bin) return;
+      const parts = cmd.split(' ');
+      execFile(bin, parts, () => {});
+    }
   }
 
   /**
@@ -49,35 +106,38 @@ class NativeMacService {
   }
 
   /**
-   * Move Mouse Cursor relative to current position
+   * Move Mouse Cursor relative to current position (0ms daemon latency)
    */
   public moveMouse(dx: number, dy: number): void {
-    if (process.platform !== 'darwin' || !this.hasBinary) return;
-    execFile(this.binPath, ['move', dx.toString(), dy.toString()], () => {});
+    this.sendDaemonCommand(`move ${dx} ${dy}`);
   }
 
   /**
    * Click Mouse Button
    */
   public clickMouse(button: 'left' | 'right' | 'double'): void {
-    if (process.platform !== 'darwin' || !this.hasBinary) return;
-    execFile(this.binPath, ['click', button], () => {});
+    this.sendDaemonCommand(`click ${button}`);
   }
 
   /**
    * Scroll Mouse Wheel
    */
   public scrollMouse(dy: number): void {
-    if (process.platform !== 'darwin' || !this.hasBinary) return;
-    execFile(this.binPath, ['scroll', dy.toString()], () => {});
+    this.sendDaemonCommand(`scroll ${dy}`);
   }
 
   /**
    * Send Presentation / Navigation Key
    */
   public sendKey(key: 'left' | 'right' | 'space' | 'esc'): void {
-    if (process.platform !== 'darwin' || !this.hasBinary) return;
-    execFile(this.binPath, ['key', key], () => {});
+    this.sendDaemonCommand(`key ${key}`);
+  }
+
+  /**
+   * Request macOS Accessibility authorization prompt
+   */
+  public promptAccessibility(): void {
+    this.sendDaemonCommand('prompt_ax');
   }
 
   /**

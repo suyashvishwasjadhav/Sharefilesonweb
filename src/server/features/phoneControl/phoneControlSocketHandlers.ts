@@ -251,5 +251,12 @@ export function registerPhoneControlSocketHandlers(
   socket.on('trackpad:key', (payload) => {
     nativeMacService.sendKey(payload.key);
   });
+
+  /**
+   * Wireless Trackpad: Prompt macOS Accessibility Settings
+   */
+  socket.on('trackpad:prompt_ax', () => {
+    nativeMacService.promptAccessibility();
+  });
 }
 

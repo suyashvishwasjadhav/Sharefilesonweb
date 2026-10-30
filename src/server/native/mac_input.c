@@ -9,13 +9,147 @@ static void postKey(CGKeyCode keyCode) {
     CGEventRef keyUp = CGEventCreateKeyboardEvent(NULL, keyCode, false);
     if (keyDown && keyUp) {
         CGEventPost(kCGHIDEventTap, keyDown);
+        CGEventPost(kCGSessionEventTap, keyDown);
         CGEventPost(kCGHIDEventTap, keyUp);
+        CGEventPost(kCGSessionEventTap, keyUp);
         CFRelease(keyDown);
         CFRelease(keyUp);
     }
 }
 
+static void handleMove(float dx, float dy) {
+    CGEventRef ourEvent = CGEventCreate(NULL);
+    if (!ourEvent) return;
+    CGPoint point = CGEventGetLocation(ourEvent);
+    CFRelease(ourEvent);
+
+    point.x += dx;
+    point.y += dy;
+    CGWarpMouseCursorPosition(point);
+
+    CGEventRef moveEvent = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, point, kCGMouseButtonLeft);
+    if (moveEvent) {
+        CGEventPost(kCGHIDEventTap, moveEvent);
+        CGEventPost(kCGSessionEventTap, moveEvent);
+        CFRelease(moveEvent);
+    }
+}
+
+static void handleClick(const char *btn) {
+    CGEventRef ourEvent = CGEventCreate(NULL);
+    if (!ourEvent) return;
+    CGPoint point = CGEventGetLocation(ourEvent);
+    CFRelease(ourEvent);
+
+    if (strcmp(btn, "left") == 0) {
+        CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
+        CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
+        if (down && up) {
+            CGEventPost(kCGHIDEventTap, down);
+            CGEventPost(kCGSessionEventTap, down);
+            CGEventPost(kCGHIDEventTap, up);
+            CGEventPost(kCGSessionEventTap, up);
+            CFRelease(down);
+            CFRelease(up);
+        }
+    } else if (strcmp(btn, "right") == 0) {
+        CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventRightMouseDown, point, kCGMouseButtonRight);
+        CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventRightMouseUp, point, kCGMouseButtonRight);
+        if (down && up) {
+            CGEventPost(kCGHIDEventTap, down);
+            CGEventPost(kCGSessionEventTap, down);
+            CGEventPost(kCGHIDEventTap, up);
+            CGEventPost(kCGSessionEventTap, up);
+            CFRelease(down);
+            CFRelease(up);
+        }
+    } else if (strcmp(btn, "double") == 0) {
+        for (int i = 0; i < 2; i++) {
+            CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
+            CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
+            if (down && up) {
+                CGEventSetIntegerValueField(down, kCGMouseEventClickState, i + 1);
+                CGEventSetIntegerValueField(up, kCGMouseEventClickState, i + 1);
+                CGEventPost(kCGHIDEventTap, down);
+                CGEventPost(kCGSessionEventTap, down);
+                CGEventPost(kCGHIDEventTap, up);
+                CGEventPost(kCGSessionEventTap, up);
+                CFRelease(down);
+                CFRelease(up);
+            }
+            usleep(40000);
+        }
+    }
+}
+
+static void handleScroll(int dy) {
+    CGEventRef scroll = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitLine, 1, dy);
+    if (scroll) {
+        CGEventPost(kCGHIDEventTap, scroll);
+        CGEventPost(kCGSessionEventTap, scroll);
+        CFRelease(scroll);
+    }
+}
+
+static void handleKey(const char *key) {
+    if (strcmp(key, "left") == 0) postKey(123);
+    else if (strcmp(key, "right") == 0) postKey(124);
+    else if (strcmp(key, "space") == 0) postKey(49);
+    else if (strcmp(key, "esc") == 0) postKey(53);
+}
+
+static void checkAccessibility(int prompt) {
+    if (prompt) {
+        const void *keys[] = { kAXTrustedCheckOptionPrompt };
+        const void *values[] = { kCFBooleanTrue };
+        CFDictionaryRef options = CFDictionaryCreate(
+            kCFAllocatorDefault, keys, values, 1,
+            &kCFCopyStringDictionaryKeyCallBacks,
+            &kCFTypeDictionaryValueCallBacks
+        );
+        AXIsProcessTrustedWithOptions(options);
+        CFRelease(options);
+    } else {
+        AXIsProcessTrusted();
+    }
+}
+
 int main(int argc, char *argv[]) {
+    // Disable stdout buffering for responsive IPC
+    setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stdin, NULL, _IONBF, 0);
+
+    // Daemon mode: processes stream of commands via stdin without fork overhead
+    if (argc > 1 && strcmp(argv[1], "daemon") == 0) {
+        printf("READY\n");
+        char line[256];
+        while (fgets(line, sizeof(line), stdin)) {
+            char cmd[32];
+            char arg1[64];
+            char arg2[64];
+            int n = sscanf(line, "%31s %63s %63s", cmd, arg1, arg2);
+            if (n <= 0) continue;
+
+            if (strcmp(cmd, "move") == 0 && n >= 3) {
+                handleMove((float)atof(arg1), (float)atof(arg2));
+            } else if (strcmp(cmd, "click") == 0 && n >= 2) {
+                handleClick(arg1);
+            } else if (strcmp(cmd, "scroll") == 0 && n >= 2) {
+                handleScroll(atoi(arg1));
+            } else if (strcmp(cmd, "key") == 0 && n >= 2) {
+                handleKey(arg1);
+            } else if (strcmp(cmd, "prompt_ax") == 0) {
+                checkAccessibility(1);
+            } else if (strcmp(cmd, "ping") == 0) {
+                printf("PONG\n");
+            } else if (strcmp(cmd, "quit") == 0) {
+                break;
+            }
+        }
+        return 0;
+    }
+
+    // CLI one-shot fallback
     if (argc < 2) return 1;
     const char *cmd = argv[1];
 
@@ -24,100 +158,29 @@ int main(int argc, char *argv[]) {
     }
 
     if (strcmp(cmd, "move") == 0 && argc >= 4) {
-        float dx = (float)atof(argv[2]);
-        float dy = (float)atof(argv[3]);
-        CGEventRef ourEvent = CGEventCreate(NULL);
-        if (!ourEvent) return 1;
-        CGPoint point = CGEventGetLocation(ourEvent);
-        CFRelease(ourEvent);
-
-        point.x += dx;
-        point.y += dy;
-        CGEventRef moveEvent = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, point, kCGMouseButtonLeft);
-        if (moveEvent) {
-            CGEventPost(kCGHIDEventTap, moveEvent);
-            CFRelease(moveEvent);
-        }
+        handleMove((float)atof(argv[2]), (float)atof(argv[3]));
         return 0;
     }
 
     if (strcmp(cmd, "click") == 0 && argc >= 3) {
-        CGEventRef ourEvent = CGEventCreate(NULL);
-        if (!ourEvent) return 1;
-        CGPoint point = CGEventGetLocation(ourEvent);
-        CFRelease(ourEvent);
-
-        if (strcmp(argv[2], "left") == 0) {
-            CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
-            CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
-            if (down && up) {
-                CGEventPost(kCGHIDEventTap, down);
-                CGEventPost(kCGHIDEventTap, up);
-                CFRelease(down);
-                CFRelease(up);
-            }
-            return 0;
-        }
-
-        if (strcmp(argv[2], "right") == 0) {
-            CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventRightMouseDown, point, kCGMouseButtonRight);
-            CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventRightMouseUp, point, kCGMouseButtonRight);
-            if (down && up) {
-                CGEventPost(kCGHIDEventTap, down);
-                CGEventPost(kCGHIDEventTap, up);
-                CFRelease(down);
-                CFRelease(up);
-            }
-            return 0;
-        }
-
-        if (strcmp(argv[2], "double") == 0) {
-            for (int i = 0; i < 2; i++) {
-                CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
-                CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
-                if (down && up) {
-                    CGEventSetIntegerValueField(down, kCGMouseEventClickState, i + 1);
-                    CGEventSetIntegerValueField(up, kCGMouseEventClickState, i + 1);
-                    CGEventPost(kCGHIDEventTap, down);
-                    CGEventPost(kCGHIDEventTap, up);
-                    CFRelease(down);
-                    CFRelease(up);
-                }
-                usleep(50000);
-            }
-            return 0;
-        }
+        handleClick(argv[2]);
+        return 0;
     }
 
     if (strcmp(cmd, "scroll") == 0 && argc >= 3) {
-        int dy = atoi(argv[2]);
-        CGEventRef scroll = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitLine, 1, dy);
-        if (scroll) {
-            CGEventPost(kCGHIDEventTap, scroll);
-            CFRelease(scroll);
-        }
+        handleScroll(atoi(argv[2]));
         return 0;
     }
 
     if (strcmp(cmd, "key") == 0 && argc >= 3) {
-        if (strcmp(argv[2], "left") == 0) {
-            postKey(123); // Left arrow
-            return 0;
-        }
-        if (strcmp(argv[2], "right") == 0) {
-            postKey(124); // Right arrow
-            return 0;
-        }
-        if (strcmp(argv[2], "space") == 0) {
-            postKey(49); // Spacebar
-            return 0;
-        }
-        if (strcmp(argv[2], "esc") == 0) {
-            postKey(53); // Escape
-            return 0;
-        }
+        handleKey(argv[2]);
+        return 0;
+    }
+
+    if (strcmp(cmd, "prompt_ax") == 0) {
+        checkAccessibility(1);
+        return 0;
     }
 
     return 0;
 }
-

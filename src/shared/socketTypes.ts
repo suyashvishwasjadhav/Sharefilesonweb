@@ -359,6 +359,9 @@ export interface ClientToServerEvents {
   'trackpad:key': (
     payload: { sessionId: string; key: 'left' | 'right' | 'space' | 'esc' },
   ) => void;
+  'trackpad:prompt_ax': (
+    payload: { sessionId: string },
+  ) => void;
 }
 
 /**

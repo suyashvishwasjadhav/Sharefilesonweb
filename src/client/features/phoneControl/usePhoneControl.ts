@@ -27,6 +27,7 @@ export interface PhoneControlState {
   requestPeekScreen: () => void;
   openTrackpad: () => void;
   closeTrackpad: () => void;
+  promptAccessibility: () => void;
 }
 
 export function usePhoneControl(sessionId?: string): PhoneControlState {
@@ -46,6 +47,7 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
   const [isTrackpadOpen, setIsTrackpadOpen] = useState<boolean>(false);
 
   const clipboardTimerRef = useRef<number | null>(null);
+  const peekTimeoutRef = useRef<number | null>(null);
 
   const dismissAlarm = useCallback(() => {
     buzzerService.stop();
@@ -125,11 +127,24 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
     if (!socket.connected) return;
 
     setIsPeekLoading(true);
+
+    if (peekTimeoutRef.current !== null) {
+      clearTimeout(peekTimeoutRef.current);
+    }
+    peekTimeoutRef.current = window.setTimeout(() => {
+      setIsPeekLoading(false);
+      peekTimeoutRef.current = null;
+    }, 12000);
+
     socket.emit('screen:peek_request', { sessionId }, (res) => {
       if (res?.success && res.imageBase64) {
         setPeekImageSrc(res.imageBase64);
         setPeekLastUpdated(res.timestamp || Date.now());
         setIsPeekLoading(false);
+        if (peekTimeoutRef.current !== null) {
+          clearTimeout(peekTimeoutRef.current);
+          peekTimeoutRef.current = null;
+        }
       }
     });
   }, [sessionId]);
@@ -150,6 +165,14 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
   const closeTrackpad = useCallback(() => {
     setIsTrackpadOpen(false);
   }, []);
+
+  const promptAccessibility = useCallback(() => {
+    if (!sessionId) return;
+    const socket = getSocket();
+    if (socket.connected) {
+      socket.emit('trackpad:prompt_ax', { sessionId });
+    }
+  }, [sessionId]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -204,6 +227,10 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
       setPeekImageSrc(payload.imageBase64);
       setPeekLastUpdated(payload.timestamp);
       setIsPeekLoading(false);
+      if (peekTimeoutRef.current !== null) {
+        clearTimeout(peekTimeoutRef.current);
+        peekTimeoutRef.current = null;
+      }
     };
 
     const onMacLocked = () => {
@@ -228,6 +255,9 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
       buzzerService.stop();
       if (clipboardTimerRef.current !== null) {
         clearTimeout(clipboardTimerRef.current);
+      }
+      if (peekTimeoutRef.current !== null) {
+        clearTimeout(peekTimeoutRef.current);
       }
     };
   }, [sessionId, toggleTorch]);
@@ -255,6 +285,7 @@ export function usePhoneControl(sessionId?: string): PhoneControlState {
     requestPeekScreen,
     openTrackpad,
     closeTrackpad,
+    promptAccessibility,
   };
 }
 

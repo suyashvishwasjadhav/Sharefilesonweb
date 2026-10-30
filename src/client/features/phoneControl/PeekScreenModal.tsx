@@ -55,9 +55,14 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
       {/* Main Image Display Area */}
       <div className="flex-1 flex items-center justify-center p-4 overflow-hidden relative">
         {isLoading && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-950/60 backdrop-blur-xs text-white space-y-2">
-            <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs font-medium text-slate-300">Fetching Mac Display Snapshot...</p>
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-xs text-white p-6 text-center space-y-3">
+            <div className="w-9 h-9 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-white">Connecting to Mac Display...</p>
+              <p className="text-xs text-slate-300 max-w-xs">
+                If prompted on your MacBook, click <span className="font-semibold text-indigo-400">"Share Entire Screen"</span> to approve the peek view.
+              </p>
+            </div>
           </div>
         )}
 
@@ -74,9 +79,9 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
             <div className="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-400 flex items-center justify-center mx-auto">
               <Monitor className="w-6 h-6" />
             </div>
-            <p className="text-xs font-semibold text-slate-300">No snapshot available</p>
+            <p className="text-xs font-semibold text-slate-300">No snapshot yet</p>
             <p className="text-[11px] text-slate-500">
-              Tap Refresh below to take a silent screenshot from your Mac.
+              Tap <span className="text-indigo-400 font-semibold">"Refresh Snapshot"</span> below and approve screen sharing on your Mac.
             </p>
           </div>
         ) : null}
