@@ -1,9 +1,13 @@
 import { exec, execFile, spawn, ChildProcess } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { promisify } from 'util';
 
 const execAsync = promisify(exec);
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 class NativeMacService {
   private daemonProcess: ChildProcess | null = null;
