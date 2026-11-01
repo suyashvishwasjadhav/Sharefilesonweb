@@ -51,12 +51,11 @@ import {
   usePhoneControl,
   useBatteryMonitor,
   FindPhoneAlarmModal,
-  ScreenFlashlightOverlay,
   ClipboardSyncToast,
   PeekScreenModal,
   RemoteTrackpadModal,
 } from '../features/phoneControl/index.js';
-import { Disc, SunMedium, Flashlight, Zap, BatteryMedium, BatteryLow, Lock, Eye, Compass, Check } from 'lucide-react';
+import { Disc, SunMedium, Zap, BatteryMedium, BatteryLow, Lock, Eye, Compass, Check } from 'lucide-react';
 import { PUBLIC_MAX_FILE_SIZE_BYTES } from '../../shared/constants.js';
 import type { FileMetadata, CaptureRequest, DeviceInfo } from '../../shared/socketTypes.js';
 
@@ -1293,32 +1292,19 @@ export const ReceiverPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Hardware Quick Toggles: Always Awake & Flashlight */}
-              <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+              {/* Hardware Quick Toggle: Always Awake */}
+              <div className="pt-1 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={toggleAlwaysAwake}
-                  className={`flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer border active:scale-97 ${
+                  className={`w-full min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer border active:scale-97 ${
                     isAlwaysAwake
                       ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
                       : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
                   }`}
                 >
                   <SunMedium className={`w-4 h-4 ${isAlwaysAwake ? 'text-white' : 'text-amber-500'}`} />
-                  <span>{isAlwaysAwake ? 'Awake: ON' : 'Awake: Auto'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => phoneControl.toggleTorch()}
-                  className={`flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer border active:scale-97 ${
-                    phoneControl.isTorchActive
-                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
-                  }`}
-                >
-                  <Flashlight className={`w-4 h-4 ${phoneControl.isTorchActive ? 'text-white' : 'text-amber-500'}`} />
-                  <span>{phoneControl.isTorchActive ? 'Torch: ON' : 'Flashlight'}</span>
+                  <span>{isAlwaysAwake ? 'Screen Always Awake: ON' : 'Screen Always Awake: Auto'}</span>
                 </button>
               </div>
 
@@ -2084,12 +2070,6 @@ export const ReceiverPage: React.FC = () => {
         isOpen={phoneControl.isAlarmActive}
         triggeredBy={phoneControl.alarmTriggeredBy}
         onDismiss={phoneControl.dismissAlarm}
-      />
-
-      {/* Screen Flashlight Mode (Full White Screen) */}
-      <ScreenFlashlightOverlay
-        isActive={phoneControl.isScreenFlashlight}
-        onTurnOff={() => phoneControl.toggleTorch(false)}
       />
 
       {/* Remote Instant Clipboard Received Toast */}

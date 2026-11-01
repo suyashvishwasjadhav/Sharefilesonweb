@@ -6,21 +6,28 @@
 #include <unistd.h>
 
 static void postKey(CGKeyCode keyCode) {
-    CGEventRef keyDown = CGEventCreateKeyboardEvent(NULL, keyCode, true);
-    CGEventRef keyUp = CGEventCreateKeyboardEvent(NULL, keyCode, false);
+    CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStateCombinedSessionState);
+    CGEventRef keyDown = CGEventCreateKeyboardEvent(source, keyCode, true);
+    CGEventRef keyUp = CGEventCreateKeyboardEvent(source, keyCode, false);
     if (keyDown && keyUp) {
         CGEventPost(kCGHIDEventTap, keyDown);
         CGEventPost(kCGSessionEventTap, keyDown);
+        usleep(15000);
         CGEventPost(kCGHIDEventTap, keyUp);
         CGEventPost(kCGSessionEventTap, keyUp);
         CFRelease(keyDown);
         CFRelease(keyUp);
     }
+    if (source) CFRelease(source);
 }
 
 static void handleMove(float dx, float dy) {
-    CGEventRef ourEvent = CGEventCreate(NULL);
-    if (!ourEvent) return;
+    CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStateCombinedSessionState);
+    CGEventRef ourEvent = CGEventCreate(source);
+    if (!ourEvent) {
+        if (source) CFRelease(source);
+        return;
+    }
     CGPoint point = CGEventGetLocation(ourEvent);
     CFRelease(ourEvent);
 
@@ -42,37 +49,48 @@ static void handleMove(float dx, float dy) {
         CGWarpMouseCursorPosition(point);
     }
 
-    CGEventRef moveEvent = CGEventCreateMouseEvent(NULL, kCGEventMouseMoved, point, kCGMouseButtonLeft);
+    CGEventRef moveEvent = CGEventCreateMouseEvent(source, kCGEventMouseMoved, point, kCGMouseButtonLeft);
     if (moveEvent) {
         CGEventPost(kCGHIDEventTap, moveEvent);
         CGEventPost(kCGSessionEventTap, moveEvent);
         CFRelease(moveEvent);
     }
+    if (source) CFRelease(source);
 }
 
 static void handleClick(const char *btn) {
-    CGEventRef ourEvent = CGEventCreate(NULL);
-    if (!ourEvent) return;
+    CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStateCombinedSessionState);
+    CGEventRef ourEvent = CGEventCreate(source);
+    if (!ourEvent) {
+        if (source) CFRelease(source);
+        return;
+    }
     CGPoint point = CGEventGetLocation(ourEvent);
     CFRelease(ourEvent);
 
     if (strcmp(btn, "left") == 0) {
-        CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
-        CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
+        CGEventRef down = CGEventCreateMouseEvent(source, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
+        CGEventRef up = CGEventCreateMouseEvent(source, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
         if (down && up) {
+            CGEventSetIntegerValueField(down, kCGMouseEventClickState, 1);
+            CGEventSetIntegerValueField(up, kCGMouseEventClickState, 1);
             CGEventPost(kCGHIDEventTap, down);
             CGEventPost(kCGSessionEventTap, down);
+            usleep(18000); // 18ms genuine human click duration
             CGEventPost(kCGHIDEventTap, up);
             CGEventPost(kCGSessionEventTap, up);
             CFRelease(down);
             CFRelease(up);
         }
     } else if (strcmp(btn, "right") == 0) {
-        CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventRightMouseDown, point, kCGMouseButtonRight);
-        CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventRightMouseUp, point, kCGMouseButtonRight);
+        CGEventRef down = CGEventCreateMouseEvent(source, kCGEventRightMouseDown, point, kCGMouseButtonRight);
+        CGEventRef up = CGEventCreateMouseEvent(source, kCGEventRightMouseUp, point, kCGMouseButtonRight);
         if (down && up) {
+            CGEventSetIntegerValueField(down, kCGMouseEventClickState, 1);
+            CGEventSetIntegerValueField(up, kCGMouseEventClickState, 1);
             CGEventPost(kCGHIDEventTap, down);
             CGEventPost(kCGSessionEventTap, down);
+            usleep(18000); // 18ms genuine human click duration
             CGEventPost(kCGHIDEventTap, up);
             CGEventPost(kCGSessionEventTap, up);
             CFRelease(down);
@@ -80,13 +98,14 @@ static void handleClick(const char *btn) {
         }
     } else if (strcmp(btn, "double") == 0) {
         for (int i = 0; i < 2; i++) {
-            CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
-            CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
+            CGEventRef down = CGEventCreateMouseEvent(source, kCGEventLeftMouseDown, point, kCGMouseButtonLeft);
+            CGEventRef up = CGEventCreateMouseEvent(source, kCGEventLeftMouseUp, point, kCGMouseButtonLeft);
             if (down && up) {
                 CGEventSetIntegerValueField(down, kCGMouseEventClickState, i + 1);
                 CGEventSetIntegerValueField(up, kCGMouseEventClickState, i + 1);
                 CGEventPost(kCGHIDEventTap, down);
                 CGEventPost(kCGSessionEventTap, down);
+                usleep(15000);
                 CGEventPost(kCGHIDEventTap, up);
                 CGEventPost(kCGSessionEventTap, up);
                 CFRelease(down);
@@ -95,6 +114,7 @@ static void handleClick(const char *btn) {
             usleep(40000);
         }
     }
+    if (source) CFRelease(source);
 }
 
 static void handleScroll(int dy) {
@@ -124,6 +144,7 @@ static void checkAccessibility(int prompt) {
         );
         AXIsProcessTrustedWithOptions(options);
         CFRelease(options);
+        system("open \"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility\"");
     } else {
         AXIsProcessTrusted();
     }

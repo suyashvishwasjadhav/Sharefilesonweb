@@ -432,18 +432,6 @@ export const SenderPage: React.FC = () => {
     }
   }, [session?.sessionId]);
 
-  const handleToggleTorch = useCallback((targetDeviceId: string, enabled: boolean) => {
-    if (!session?.sessionId) return;
-    const socket = getSocket();
-    if (socket.connected) {
-      socket.emit('phone:torch_toggle', {
-        sessionId: session.sessionId,
-        targetDeviceId,
-        enabled,
-      });
-    }
-  }, [session?.sessionId]);
-
   const handlePushClipboard = useCallback(async (targetDeviceId: string) => {
     if (!session?.sessionId) return;
     try {
@@ -673,7 +661,6 @@ export const SenderPage: React.FC = () => {
                     devices={connectedDevices}
                     hostDeviceName="MacBook (Host)"
                     onPingDevice={handlePingDevice}
-                    onToggleTorch={handleToggleTorch}
                     onPushClipboard={handlePushClipboard}
                   />
 

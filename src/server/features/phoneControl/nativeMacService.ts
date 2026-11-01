@@ -142,6 +142,9 @@ class NativeMacService {
    */
   public promptAccessibility(): void {
     this.sendDaemonCommand('prompt_ax');
+    if (process.platform === 'darwin') {
+      exec('open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"', () => {});
+    }
   }
 
   /**

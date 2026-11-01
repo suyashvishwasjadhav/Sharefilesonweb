@@ -38,8 +38,13 @@ export const RemoteTrackpadModal: React.FC<RemoteTrackpadModalProps> = ({
     }
   }, [sessionId, triggerHaptic]);
 
+  const lastClickTimeRef = useRef<number>(0);
   const sendClick = useCallback((button: 'left' | 'right' | 'double') => {
     if (!sessionId) return;
+    const now = Date.now();
+    if (now - lastClickTimeRef.current < 80) return;
+    lastClickTimeRef.current = now;
+
     triggerHaptic(button === 'right' ? 35 : 20);
     setClickFeedback(button === 'right' ? 'Right Click' : button === 'double' ? 'Double Click' : 'Left Click');
     setTimeout(() => setClickFeedback(null), 600);
@@ -169,8 +174,8 @@ export const RemoteTrackpadModal: React.FC<RemoteTrackpadModalProps> = ({
       const elapsed = Date.now() - state.startTime;
       const movedDist = Math.hypot(state.lastX - state.startX, state.lastY - state.startY);
 
-      // Check for clean tap (< 250ms with minimal travel < 10px)
-      if (e.touches.length === 0 && elapsed < 250 && movedDist < 10) {
+      // Check for clean tap (< 350ms with travel < 20px for natural phone taps)
+      if (e.touches.length === 0 && elapsed < 350 && movedDist < 20) {
         if (state.maxTouches >= 2) {
           sendClick('right');
         } else {
@@ -283,28 +288,43 @@ export const RemoteTrackpadModal: React.FC<RemoteTrackpadModalProps> = ({
         )}
       </div>
 
-      {/* Dedicated Physical Mouse Buttons */}
-      <div className="px-4 py-2 bg-slate-900/90 border-t border-slate-800 grid grid-cols-3 gap-2 shrink-0">
+      {/* Dedicated Physical Mouse Buttons (Instant Touch & Click) */}
+      <div className="px-3 sm:px-4 py-2.5 bg-slate-900/95 border-t border-slate-800 grid grid-cols-3 gap-2 shrink-0">
         <button
           type="button"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            sendClick('left');
+          }}
           onClick={() => sendClick('left')}
-          className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-teal-600 text-slate-200 text-xs font-bold transition-all border border-slate-700 cursor-pointer shadow-xs active:scale-95"
+          className="min-h-[46px] py-2 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-emerald-600 text-slate-100 text-xs font-bold transition-all border border-slate-700/80 cursor-pointer shadow-xs active:scale-95 touch-manipulation flex flex-col items-center justify-center gap-0.5"
         >
-          Left Click
+          <span className="text-emerald-400 text-[10px] uppercase font-mono tracking-wider">Primary</span>
+          <span>Left Click</span>
         </button>
         <button
           type="button"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            sendClick('double');
+          }}
           onClick={() => sendClick('double')}
-          className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-teal-600 text-slate-200 text-xs font-bold transition-all border border-slate-700 cursor-pointer shadow-xs active:scale-95"
+          className="min-h-[46px] py-2 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-teal-600 text-slate-100 text-xs font-bold transition-all border border-slate-700/80 cursor-pointer shadow-xs active:scale-95 touch-manipulation flex flex-col items-center justify-center gap-0.5"
         >
-          Double Click
+          <span className="text-teal-400 text-[10px] uppercase font-mono tracking-wider">2x Tap</span>
+          <span>Double Click</span>
         </button>
         <button
           type="button"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            sendClick('right');
+          }}
           onClick={() => sendClick('right')}
-          className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-teal-600 text-slate-200 text-xs font-bold transition-all border border-slate-700 cursor-pointer shadow-xs active:scale-95"
+          className="min-h-[46px] py-2 px-1 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-indigo-600 text-slate-100 text-xs font-bold transition-all border border-slate-700/80 cursor-pointer shadow-xs active:scale-95 touch-manipulation flex flex-col items-center justify-center gap-0.5"
         >
-          Right Click
+          <span className="text-indigo-400 text-[10px] uppercase font-mono tracking-wider">Secondary</span>
+          <span>Right Click</span>
         </button>
       </div>
 

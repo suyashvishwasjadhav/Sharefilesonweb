@@ -12,7 +12,6 @@ import {
   BatteryLow,
   Zap,
   BellRing,
-  Flashlight,
   ClipboardCopy,
   Check,
 } from 'lucide-react';
@@ -22,7 +21,6 @@ interface DeviceRosterProps {
   devices: DeviceInfo[];
   hostDeviceName?: string;
   onPingDevice?: (deviceId: string, active: boolean) => void;
-  onToggleTorch?: (deviceId: string, enabled: boolean) => void;
   onPushClipboard?: (deviceId: string) => void;
 }
 
@@ -30,7 +28,6 @@ export const DeviceRoster: React.FC<DeviceRosterProps> = ({
   devices,
   hostDeviceName = 'MacBook (Host)',
   onPingDevice,
-  onToggleTorch,
   onPushClipboard,
 }) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -192,21 +189,6 @@ export const DeviceRoster: React.FC<DeviceRosterProps> = ({
                 >
                   <BellRing className={`w-3 h-3 ${device.isPinging ? 'text-white' : 'text-rose-500'}`} />
                   <span>{device.isPinging ? 'Stop Alarm' : 'Ping'}</span>
-                </button>
-
-                {/* Torch Toggle Button */}
-                <button
-                  type="button"
-                  onClick={() => onToggleTorch?.(device.deviceId, !device.torchActive)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer shadow-2xs ${
-                    device.torchActive
-                      ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                      : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90'
-                  }`}
-                  title={device.torchActive ? 'Turn off phone light' : 'Turn on phone camera flash / light'}
-                >
-                  <Flashlight className={`w-3 h-3 ${device.torchActive ? 'text-white' : 'text-amber-500'}`} />
-                  <span>{device.torchActive ? 'Torch ON' : 'Torch'}</span>
                 </button>
 
                 {/* Instant Clipboard Push Button */}
