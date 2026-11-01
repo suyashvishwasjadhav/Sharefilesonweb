@@ -201,9 +201,9 @@ export const RemoteTrackpadModal: React.FC<RemoteTrackpadModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-white select-none animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-white select-none animate-in fade-in duration-200 h-[100dvh] overflow-hidden">
       {/* Top Bar */}
-      <div className="p-4 flex items-center justify-between border-b border-slate-800 bg-slate-900/95 shrink-0">
+      <div className="p-4 pt-[max(1rem,env(safe-area-inset-top))] flex items-center justify-between border-b border-slate-800 bg-slate-900/95 shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center">
             <Compass className="w-4 h-4" />
@@ -309,7 +309,7 @@ export const RemoteTrackpadModal: React.FC<RemoteTrackpadModalProps> = ({
       </div>
 
       {/* Presentation Clicker & Slide Toolbar */}
-      <div className="p-4 bg-slate-900 border-t border-slate-800 shrink-0 space-y-2.5">
+      <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-slate-900 border-t border-slate-800 shrink-0 space-y-2.5">
         <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 px-1">
           <span>Presentation Clicker</span>
           <button

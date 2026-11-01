@@ -25,9 +25,9 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
     : 'Just now';
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 backdrop-blur-md animate-in fade-in duration-200 h-[100dvh] overflow-hidden">
       {/* Top Header */}
-      <div className="p-4 flex items-center justify-between border-b border-slate-800 text-white shrink-0">
+      <div className="p-4 pt-[max(1rem,env(safe-area-inset-top))] flex items-center justify-between border-b border-slate-800 text-white shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
             <Eye className="w-4 h-4" />
@@ -88,7 +88,7 @@ export const PeekScreenModal: React.FC<PeekScreenModalProps> = ({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-3 shrink-0">
+      <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
           <span>Local Wi-Fi • Silent & Private</span>

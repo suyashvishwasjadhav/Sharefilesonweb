@@ -200,7 +200,7 @@ export const RoomTopBar: React.FC<RoomTopBarProps> = ({
 
         {/* Center: Discreet Masked Room Code Bar - Only when room is actively running */}
         {isRoomActive && (
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-2xs">
+          <div className={`items-center gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-2xs ${role === 'guest' ? 'hidden sm:flex' : 'flex'}`}>
             <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider hidden md:inline">
               Room Code
             </span>

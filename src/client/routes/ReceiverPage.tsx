@@ -1133,7 +1133,7 @@ export const ReceiverPage: React.FC = () => {
   const totalSendBytes = selectedSendFiles.reduce((acc, f) => acc + f.size, 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between max-w-md mx-auto">
+    <div className="min-h-[100dvh] bg-gradient-to-b from-slate-100/80 via-slate-50 to-slate-100/60 text-slate-900 flex flex-col justify-between max-w-lg mx-auto w-full antialiased">
       {/* Top Navigation Bar with Masked Room Code */}
       <RoomTopBar
         roomCode={isRoomStarted ? roomCode : undefined}
@@ -1151,7 +1151,7 @@ export const ReceiverPage: React.FC = () => {
       />
 
       {/* Main Body */}
-      <main className="flex-1 p-5 space-y-4">
+      <main className="flex-1 px-3.5 py-3 sm:px-5 sm:py-4 space-y-3.5 w-full">
         {/* Session Terminated by Host State */}
         {isTerminatedByHost && (
           <div className="py-12 text-center space-y-5 animate-in fade-in">
@@ -1239,31 +1239,31 @@ export const ReceiverPage: React.FC = () => {
 
         {/* Paired Device View */}
         {!isTerminatedByHost && !isLoading && !error && isJoined && (
-          <div className="space-y-4 animate-in fade-in">
+          <div className="space-y-3.5 animate-in fade-in">
             {/* Connected Card */}
-            <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3.5 min-w-0">
+            <div className="p-4 sm:p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                      isHostReconnecting ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'
+                    className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs ${
+                      isHostReconnecting ? 'bg-amber-100/80 text-amber-700' : 'bg-emerald-100/80 text-emerald-700'
                     }`}
                   >
-                    <Laptop className="w-6 h-6" />
+                    <Laptop className="w-5 h-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-semibold text-slate-900 truncate">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-slate-900 truncate">
                         {senderDeviceName}
                       </h3>
                       <span
-                        className={`w-2 h-2 rounded-full ${
-                          isHostReconnecting ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          isHostReconnecting ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500 ring-4 ring-emerald-100'
                         }`}
                       ></span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {isHostReconnecting ? 'MacBook reloaded • Reconnecting...' : 'Connected over local Wi-Fi'}
+                    <p className="text-[11px] text-slate-500 truncate mt-0.5 font-medium">
+                      {isHostReconnecting ? 'Reconnecting to Mac...' : 'Connected • Direct Local Wi-Fi'}
                     </p>
                   </div>
                 </div>
@@ -1271,7 +1271,7 @@ export const ReceiverPage: React.FC = () => {
                 {/* Battery Status Pill */}
                 {battery.isSupported && (
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 shadow-2xs ${
                       battery.charging
                         ? 'bg-amber-50 text-amber-800 border-amber-200'
                         : battery.level > 0.5
@@ -1293,43 +1293,50 @@ export const ReceiverPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Hardware Quick Control Bar (Always Awake, Torch, Lock Mac, Peek Screen, Trackpad) */}
-              <div className="space-y-2 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={toggleAlwaysAwake}
-                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                      isAlwaysAwake
-                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    <SunMedium className="w-3.5 h-3.5" />
-                    <span>{isAlwaysAwake ? 'Awake: ON' : 'Awake: Auto'}</span>
-                  </button>
+              {/* Hardware Quick Toggles: Always Awake & Flashlight */}
+              <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={toggleAlwaysAwake}
+                  className={`flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer border active:scale-97 ${
+                    isAlwaysAwake
+                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
+                  }`}
+                >
+                  <SunMedium className={`w-4 h-4 ${isAlwaysAwake ? 'text-white' : 'text-amber-500'}`} />
+                  <span>{isAlwaysAwake ? 'Awake: ON' : 'Awake: Auto'}</span>
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => phoneControl.toggleTorch()}
-                    className={`flex-1 py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                      phoneControl.isTorchActive
-                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    <Flashlight className="w-3.5 h-3.5" />
-                    <span>{phoneControl.isTorchActive ? 'Torch: ON' : 'Torch'}</span>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => phoneControl.toggleTorch()}
+                  className={`flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer border active:scale-97 ${
+                    phoneControl.isTorchActive
+                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/90'
+                  }`}
+                >
+                  <Flashlight className={`w-4 h-4 ${phoneControl.isTorchActive ? 'text-white' : 'text-amber-500'}`} />
+                  <span>{phoneControl.isTorchActive ? 'Torch: ON' : 'Flashlight'}</span>
+                </button>
+              </div>
+
+              {/* Mac Remote Controls: Lock Mac, Sneak Peek, Trackpad */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
+                    Mac Remote Control
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-medium">Silent • 0ms</span>
                 </div>
 
-                {/* Mac Native Control Buttons (Lock, Peek, Trackpad) */}
                 <div className="grid grid-cols-3 gap-2">
                   {/* Lock Mac Button */}
                   <button
                     type="button"
                     onClick={() => phoneControl.lockMac()}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer border active:scale-95 shadow-2xs ${
+                    className={`min-h-[46px] py-2.5 px-2 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer border active:scale-95 shadow-xs ${
                       phoneControl.isMacLockedFeedback
                         ? 'bg-emerald-600 text-white border-emerald-700'
                         : 'bg-slate-900 hover:bg-black text-white border-slate-950'
@@ -1338,37 +1345,37 @@ export const ReceiverPage: React.FC = () => {
                   >
                     {phoneControl.isMacLockedFeedback ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-200" />
-                        <span>Locked!</span>
+                        <Check className="w-4 h-4 text-emerald-200" />
+                        <span className="text-[11px] leading-none">Locked!</span>
                       </>
                     ) : (
                       <>
-                        <Lock className="w-3.5 h-3.5 text-rose-400" />
-                        <span>Lock Mac</span>
+                        <Lock className="w-4 h-4 text-rose-400" />
+                        <span className="text-[11px] leading-none">Lock Mac</span>
                       </>
                     )}
                   </button>
 
-                  {/* Peek Screen Button */}
+                  {/* Sneak Peek Button */}
                   <button
                     type="button"
                     onClick={() => phoneControl.openPeekScreen()}
-                    className="py-2 px-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/90 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs"
-                    title="Take silent screenshot of Mac and view on phone"
+                    className="min-h-[46px] py-2.5 px-2 rounded-2xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 shadow-xs"
+                    title="Take silent snapshot of Mac screen and view on phone"
                   >
-                    <Eye className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Sneak Peek</span>
+                    <Eye className="w-4 h-4 text-indigo-600" />
+                    <span className="text-[11px] leading-none">Sneak Peek</span>
                   </button>
 
                   {/* Wireless Trackpad Button */}
                   <button
                     type="button"
                     onClick={() => phoneControl.openTrackpad()}
-                    className="py-2 px-2 rounded-xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200/90 flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-2xs"
-                    title="Control Mac mouse and slides from phone"
+                    className="min-h-[46px] py-2.5 px-2 rounded-2xl text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer active:scale-95 shadow-xs"
+                    title="Control Mac mouse and presentation slides from phone"
                   >
-                    <Compass className="w-3.5 h-3.5 text-teal-600" />
-                    <span>Trackpad</span>
+                    <Compass className="w-4 h-4 text-teal-600" />
+                    <span className="text-[11px] leading-none">Trackpad</span>
                   </button>
                 </div>
               </div>
@@ -1376,86 +1383,90 @@ export const ReceiverPage: React.FC = () => {
 
             {/* Host Reconnecting Banner */}
             {isHostReconnecting && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-900 animate-in fade-in">
+              <div className="flex items-center gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-900 animate-in fade-in">
                 <div className="w-3.5 h-3.5 border-2 border-amber-600 border-t-transparent rounded-full animate-spin shrink-0" />
                 <span>{senderDeviceName} is reloading or reconnecting... Auto-resuming connection.</span>
               </div>
             )}
 
-            {/* Awake Guard Status Banner (Feature #16) */}
+            {/* Awake Guard Status Banner */}
             {isWakeLockActive && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-900 animate-in fade-in">
+              <div className="flex items-center gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-900 animate-in fade-in">
                 <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
                 <span>Awake Guard Active • Screen won't sleep {isAlwaysAwake ? '(Always Awake)' : 'mid-transfer'}</span>
               </div>
             )}
 
-            {/* Clean Modern Mode Switcher Pills */}
-            <div className="flex items-center gap-1 p-1.5 bg-slate-200/70 rounded-2xl overflow-x-auto no-scrollbar">
+            {/* Modern Segmented Navigation Bar (Fits All Phones with 0 Clipping) */}
+            <div className="grid grid-cols-5 p-1 bg-slate-200/80 backdrop-blur-xs rounded-2xl gap-1 shadow-2xs">
               <button
                 type="button"
                 onClick={() => setActiveTab('receive')}
-                className={`px-3 py-2 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer ${
+                className={`py-2 px-1 rounded-xl text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                   activeTab === 'receive'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 font-bold shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 font-medium'
                 }`}
               >
-                <FolderDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Receive</span>
+                <FolderDown className={`w-4 h-4 ${activeTab === 'receive' ? 'text-emerald-600' : 'text-slate-400'}`} />
+                <span className="text-[10px] leading-none">Receive</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => setActiveTab('send')}
-                className={`px-3 py-2 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer ${
+                className={`py-2 px-1 rounded-xl text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                   activeTab === 'send'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 font-bold shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 font-medium'
                 }`}
               >
-                <FileUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Send</span>
+                <FileUp className={`w-4 h-4 ${activeTab === 'send' ? 'text-emerald-600' : 'text-slate-400'}`} />
+                <span className="text-[10px] leading-none">Send</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('media')}
-                className={`px-3 py-2 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer ${
-                  activeTab === 'media'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Disc className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                <span>Media</span>
-              </button>
+
               <button
                 type="button"
                 onClick={() => setActiveTab('text')}
-                className={`px-3 py-2 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition-all relative cursor-pointer ${
+                className={`py-2 px-1 rounded-xl text-center flex flex-col items-center justify-center gap-1 transition-all relative cursor-pointer ${
                   activeTab === 'text'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 font-bold shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 font-medium'
                 }`}
               >
-                <FileText className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                <span>Live Text</span>
+                <FileText className={`w-4 h-4 ${activeTab === 'text' ? 'text-indigo-600' : 'text-slate-400'}`} />
+                <span className="text-[10px] leading-none">Live Text</span>
                 {liveText.unreadCount > 0 && (
-                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-indigo-600 text-[10px] font-bold text-white">
+                  <span className="absolute top-1 right-1 px-1.5 py-0.2 rounded-full bg-indigo-600 text-[9px] font-bold text-white shadow-xs">
                     {liveText.unreadCount}
                   </span>
                 )}
               </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('media')}
+                className={`py-2 px-1 rounded-xl text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                  activeTab === 'media'
+                    ? 'bg-white text-slate-900 font-bold shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 font-medium'
+                }`}
+              >
+                <Disc className={`w-4 h-4 ${activeTab === 'media' ? 'text-purple-600' : 'text-slate-400'}`} />
+                <span className="text-[10px] leading-none">Media</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setActiveTab('stream')}
-                className={`px-3 py-2 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer ${
+                className={`py-2 px-1 rounded-xl text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                   activeTab === 'stream'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 font-bold shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 font-medium'
                 }`}
               >
-                <Radio className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                <span>Intercom</span>
+                <Radio className={`w-4 h-4 ${activeTab === 'stream' ? 'text-teal-600' : 'text-slate-400'}`} />
+                <span className="text-[10px] leading-none">Intercom</span>
               </button>
             </div>
 
@@ -1524,14 +1535,16 @@ export const ReceiverPage: React.FC = () => {
 
                 {/* Waiting for sender state */}
                 {!receivingTransfer && readyDownloads.length === 0 && (
-                  <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-white/60 p-6 space-y-2">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2">
-                      <Smartphone className="w-5 h-5" />
+                  <div className="py-12 px-6 text-center rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-3">
+                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
+                      <FolderDown className="w-7 h-7" />
                     </div>
-                    <h4 className="text-xs font-semibold text-slate-700">Waiting for Mac to send files...</h4>
-                    <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
-                      Select files on your Mac, or tap <strong>"Send to Mac"</strong> above to send files from this phone.
-                    </p>
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-bold text-slate-800">Ready to Receive</h4>
+                      <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
+                        Select files on your Mac to transfer them here, or tap <span className="font-semibold text-emerald-600">"Send"</span> above to share from your phone.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1539,7 +1552,7 @@ export const ReceiverPage: React.FC = () => {
 
             {/* TAB 2: SEND TO MAC MODE */}
             {activeTab === 'send' && (
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 <input
                   type="file"
                   multiple
@@ -1574,7 +1587,7 @@ export const ReceiverPage: React.FC = () => {
 
                 {/* Live Voice Note Recording Active Bar */}
                 {isRecordingAudio && (
-                  <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md space-y-3 animate-in fade-in zoom-in-95">
+                  <div className="p-4 rounded-3xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md space-y-3 animate-in fade-in zoom-in-95">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping" />
@@ -1666,63 +1679,67 @@ export const ReceiverPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* File, Camera, Video, and Voice Selection Cards */}
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                {/* Modern Tactile Media Cards */}
+                <div className="grid grid-cols-2 gap-3">
                   {/* Take Photo Card */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => cameraCaptureInputRef.current?.click()}
-                    className="p-4 sm:p-5 border-2 border-dashed border-emerald-400/80 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-teal-50/60 hover:from-emerald-100/70 hover:to-teal-100/60 cursor-pointer text-center space-y-1.5 sm:space-y-2 transition-all active:scale-[0.98] shadow-2xs"
+                    className="p-4 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-white border border-emerald-200/90 hover:border-emerald-300 text-center flex flex-col items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shadow-xs"
                   >
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-xs">
-                      <Camera className="w-5 h-5" />
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                      <Camera className="w-6 h-6" />
                     </div>
-                    <h4 className="text-xs font-semibold text-slate-900">Take Photo</h4>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">
-                      Snap photo onto Mac
-                    </p>
-                  </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900">Take Photo</h4>
+                      <p className="text-[10px] text-slate-500 mt-0.5">Snap photo onto Mac</p>
+                    </div>
+                  </button>
 
                   {/* Record Video Card */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => videoCaptureInputRef.current?.click()}
-                    className="p-4 sm:p-5 border-2 border-dashed border-rose-400/80 rounded-2xl bg-gradient-to-br from-rose-50/80 to-pink-50/60 hover:from-rose-100/70 hover:to-pink-100/60 cursor-pointer text-center space-y-1.5 sm:space-y-2 transition-all active:scale-[0.98] shadow-2xs"
+                    className="p-4 rounded-3xl bg-gradient-to-br from-rose-500/10 via-rose-500/5 to-white border border-rose-200/90 hover:border-rose-300 text-center flex flex-col items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shadow-xs"
                   >
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto shadow-xs">
-                      <Video className="w-5 h-5" />
+                    <div className="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center shadow-xs">
+                      <Video className="w-6 h-6" />
                     </div>
-                    <h4 className="text-xs font-semibold text-slate-900">Record Video</h4>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">
-                      Record clip onto Mac
-                    </p>
-                  </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900">Record Video</h4>
+                      <p className="text-[10px] text-slate-500 mt-0.5">Record clip onto Mac</p>
+                    </div>
+                  </button>
 
                   {/* Record Voice Note Card */}
-                  <div
+                  <button
+                    type="button"
                     onClick={startRecordingAudio}
-                    className="p-4 sm:p-5 border-2 border-dashed border-indigo-400/80 rounded-2xl bg-gradient-to-br from-indigo-50/80 to-blue-50/60 hover:from-indigo-100/70 hover:to-blue-100/60 cursor-pointer text-center space-y-1.5 sm:space-y-2 transition-all active:scale-[0.98] shadow-2xs"
+                    className="p-4 rounded-3xl bg-gradient-to-br from-indigo-500/10 via-indigo-500/5 to-white border border-indigo-200/90 hover:border-indigo-300 text-center flex flex-col items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shadow-xs"
                   >
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto shadow-xs">
-                      <Mic className="w-5 h-5" />
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                      <Mic className="w-6 h-6" />
                     </div>
-                    <h4 className="text-xs font-semibold text-slate-900">Voice Note</h4>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">
-                      Live audio onto Mac
-                    </p>
-                  </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900">Voice Note</h4>
+                      <p className="text-[10px] text-slate-500 mt-0.5">Live audio onto Mac</p>
+                    </div>
+                  </button>
 
                   {/* Choose Files Card */}
-                  <div
+                  <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="p-4 sm:p-5 border-2 border-dashed border-slate-300 rounded-2xl bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer text-center space-y-1.5 sm:space-y-2 transition-all active:scale-[0.98]"
+                    className="p-4 rounded-3xl bg-gradient-to-br from-slate-500/10 via-slate-400/5 to-white border border-slate-200/90 hover:border-slate-300 text-center flex flex-col items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shadow-xs"
                   >
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center mx-auto">
-                      <Upload className="w-5 h-5" />
+                    <div className="w-12 h-12 rounded-2xl bg-slate-800 text-white flex items-center justify-center shadow-xs">
+                      <Upload className="w-6 h-6" />
                     </div>
-                    <h4 className="text-xs font-semibold text-slate-900">Choose Files</h4>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500">
-                      Docs, files, or archives
-                    </p>
-                  </div>
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900">Choose Files</h4>
+                      <p className="text-[10px] text-slate-500 mt-0.5">Docs, files, archives</p>
+                    </div>
+                  </button>
                 </div>
 
                 {/* Request Media from Mac (Vice-versa) */}
@@ -2102,7 +2119,7 @@ export const ReceiverPage: React.FC = () => {
       />
 
       {/* Mobile Footer */}
-      <footer className="p-4 bg-white border-t border-slate-200/80 text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+      <footer className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white/80 backdrop-blur-md border-t border-slate-200/80 text-center text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
         <span>Direct Wi-Fi Transfer • Zero Cloud Storage</span>
       </footer>
